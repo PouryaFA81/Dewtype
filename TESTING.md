@@ -132,6 +132,7 @@ The bubble now follows the soft keyboard, not "a focused editable field". Web bo
 5. Rotate the phone while the keyboard is up: the droplet should stay visible (it must not flicker away). Switch to the home screen or an app with no keyboard: the droplet should hide.
 6. Size, opacity, shrink-to-dot and Hold to talk should still work while the droplet is shown.
 7. **Sensitive fields:** in a native login screen, tap a password or OTP field: the droplet must stay hidden even though the keyboard is up. In a **web** password box this can fail, because Android often does not flag the field as a password; if the droplet appears, do not dictate into it, and file an issue with the site.
+8. **Not a keyboard:** open the Galaxy Store (or Play Store) and start an update so a circling loading overlay appears, with the keyboard down. The droplet must stay hidden for the whole loading screen. The same goes for other system or progress dialogs that are not the soft keyboard.
 
 ## Batch 2 (not yet verified on a phone)
 

@@ -3,9 +3,9 @@ package app.dewtype.service
 /**
  * Pure rules for when the floating bubble is shown.
  *
- * The trigger is soft-keyboard (IME) visibility, not a focused editable field.
- * Web text boxes (contenteditable, WebView, Chrome custom inputs) often never
- * report `isEditable`, which is why field detection missed them.
+ * The trigger is a real soft-keyboard (IME) window, not a focused editable
+ * field and not a shorter app window. System and dialog overlays (for example
+ * a store loading spinner) must not be treated as the keyboard.
  */
 object BubbleVisibility {
 
@@ -13,13 +13,25 @@ object BubbleVisibility {
     const val DEBOUNCE_MS = 150L
 
     /**
-     * If [getWindows] is unavailable, treat the keyboard as visible when the
-     * active app window is shorter than the screen by at least this fraction.
+     * Used only when [getWindows] is truly unavailable and an input-focused
+     * node exists. A shorter app window alone is not enough.
      */
     const val IME_HEIGHT_FRACTION = 0.15f
 
-    /** Same value as [android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD]. */
+    /** Same values as [android.view.accessibility.AccessibilityWindowInfo] types. */
+    const val TYPE_APPLICATION = 1
     const val TYPE_INPUT_METHOD = 2
+    const val TYPE_SYSTEM = 3
+    const val TYPE_ACCESSIBILITY_OVERLAY = 4
+
+    data class WindowSnapshot(
+        val type: Int,
+        val width: Int = 0,
+        val height: Int = 0,
+        val displayId: Int? = null,
+    ) {
+        val hasVisibleBounds: Boolean get() = width > 0 && height > 0
+    }
 
     fun shouldShow(
         keyboardVisible: Boolean,
@@ -35,12 +47,26 @@ object BubbleVisibility {
     }
 
     /**
-     * @return true if an IME window is in the list, false if the list is usable
-     *         and has none, or null if the windows list could not be read.
+     * A real IME is a [TYPE_INPUT_METHOD] window with non-empty bounds on the
+     * current display. [TYPE_SYSTEM], [TYPE_ACCESSIBILITY_OVERLAY] and ordinary
+     * application or dialog windows are ignored.
      */
-    fun imePresent(windowTypes: List<Int>?): Boolean? {
-        if (windowTypes == null) return null
-        return windowTypes.any { it == TYPE_INPUT_METHOD }
+    fun isRealImeWindow(window: WindowSnapshot, currentDisplayId: Int? = null): Boolean {
+        if (window.type != TYPE_INPUT_METHOD) return false
+        if (!window.hasVisibleBounds) return false
+        if (currentDisplayId != null && window.displayId != null && window.displayId != currentDisplayId) {
+            return false
+        }
+        return true
+    }
+
+    /**
+     * @return true if a real IME window is in the list, false if the list is
+     *         usable and has none, or null if the windows list could not be read.
+     */
+    fun imePresent(windows: List<WindowSnapshot>?, currentDisplayId: Int? = null): Boolean? {
+        if (windows == null) return null
+        return windows.any { isRealImeWindow(it, currentDisplayId) }
     }
 
     fun fallbackFromWindowHeight(screenHeight: Int, appWindowHeight: Int?): Boolean {
@@ -50,17 +76,21 @@ object BubbleVisibility {
     }
 
     /**
-     * The keyboard is visible if an IME window is in the accessibility windows
-     * list, or — when that list is missing, empty, or has no IME type — if the
-     * active app window is substantially shorter than the screen.
+     * The keyboard is visible only when a real IME window is present.
+     * A usable windows list with no IME (system overlays, progress dialogs,
+     * a shorter app window) means hidden. The height fallback applies only
+     * when the windows list is unavailable and an input-focused node exists.
      */
     fun resolvedKeyboardVisible(
-        windowTypes: List<Int>?,
-        screenHeight: Int,
-        appWindowHeight: Int?,
+        windows: List<WindowSnapshot>?,
+        currentDisplayId: Int? = null,
+        inputFocused: Boolean = false,
+        screenHeight: Int = 0,
+        appWindowHeight: Int? = null,
     ): Boolean {
-        if (imePresent(windowTypes) == true) return true
-        return fallbackFromWindowHeight(screenHeight, appWindowHeight)
+        val ime = imePresent(windows, currentDisplayId)
+        if (ime != null) return ime
+        return inputFocused && fallbackFromWindowHeight(screenHeight, appWindowHeight)
     }
 }
 

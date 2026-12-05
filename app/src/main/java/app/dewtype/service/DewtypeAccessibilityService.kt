@@ -118,11 +118,34 @@ class DewtypeAccessibilityService : AccessibilityService() {
     }
 
     /**
-     * Prefer an IME window in [getWindows]. If that list is unavailable, fall
-     * back to the active app window being substantially shorter than the screen.
+     * Show only when a real IME window is in [getWindows]. System and dialog
+     * overlays are ignored. The shrunken-app-window fallback is used only when
+     * the windows list is unavailable and an input-focused node exists.
      */
     private fun observeKeyboardVisible(): Boolean {
-        val types = runCatching { windows?.map { it.type } }.getOrNull()
+        val snapshots = runCatching {
+            windows?.map { window ->
+                val bounds = Rect()
+                window.getBoundsInScreen(bounds)
+                val displayId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    window.displayId
+                } else {
+                    null
+                }
+                BubbleVisibility.WindowSnapshot(
+                    type = window.type,
+                    width = bounds.width(),
+                    height = bounds.height(),
+                    displayId = displayId,
+                )
+            }
+        }.getOrNull()
+        val inputFocused = runCatching { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull() != null
+        val currentDisplayId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display?.displayId
+        } else {
+            null
+        }
         val appHeight = runCatching {
             val root = rootInActiveWindow ?: return@runCatching null
             val bounds = Rect()
@@ -130,7 +153,13 @@ class DewtypeAccessibilityService : AccessibilityService() {
             bounds.height()
         }.getOrNull()
         val screenHeight = resources.displayMetrics.heightPixels
-        return BubbleVisibility.resolvedKeyboardVisible(types, screenHeight, appHeight)
+        return BubbleVisibility.resolvedKeyboardVisible(
+            windows = snapshots,
+            currentDisplayId = currentDisplayId,
+            inputFocused = inputFocused,
+            screenHeight = screenHeight,
+            appWindowHeight = appHeight,
+        )
     }
 
     /** Classification only; never reads the field's text. */

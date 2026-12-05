@@ -1,6 +1,7 @@
 package app.dewtype
 
 import app.dewtype.service.BubbleVisibility
+import app.dewtype.service.BubbleVisibility.WindowSnapshot
 import app.dewtype.service.KeyboardVisibilityDebounce
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +25,27 @@ class BubbleVisibilityTest {
         sensitiveFocused = sensitiveFocused,
         protectSensitive = protectSensitive,
         isIdle = isIdle,
+    )
+
+    private fun window(
+        type: Int,
+        width: Int = 1080,
+        height: Int = 400,
+        displayId: Int? = 0,
+    ) = WindowSnapshot(type = type, width = width, height = height, displayId = displayId)
+
+    private fun resolved(
+        windows: List<WindowSnapshot>?,
+        currentDisplayId: Int? = 0,
+        inputFocused: Boolean = false,
+        screenHeight: Int = 1000,
+        appWindowHeight: Int? = 1000,
+    ) = BubbleVisibility.resolvedKeyboardVisible(
+        windows = windows,
+        currentDisplayId = currentDisplayId,
+        inputFocused = inputFocused,
+        screenHeight = screenHeight,
+        appWindowHeight = appWindowHeight,
     )
 
     @Test
@@ -67,11 +89,90 @@ class BubbleVisibilityTest {
     }
 
     @Test
-    fun imePresent_readsInputMethodWindowType() {
-        assertTrue(BubbleVisibility.imePresent(listOf(1, BubbleVisibility.TYPE_INPUT_METHOD, 3)) == true)
-        assertFalse(BubbleVisibility.imePresent(emptyList()) == true)
-        assertEquals(false, BubbleVisibility.imePresent(listOf(1, 3)))
+    fun imePresent_requiresVisibleInputMethodWindow() {
+        val ime = window(BubbleVisibility.TYPE_INPUT_METHOD)
+        val app = window(BubbleVisibility.TYPE_APPLICATION, height = 1000)
+        val system = window(BubbleVisibility.TYPE_SYSTEM, height = 1000)
+        assertTrue(BubbleVisibility.imePresent(listOf(app, ime, system)) == true)
+        assertEquals(false, BubbleVisibility.imePresent(emptyList()))
+        assertEquals(false, BubbleVisibility.imePresent(listOf(app, system)))
         assertNull(BubbleVisibility.imePresent(null))
+    }
+
+    @Test
+    fun progressOverlayWithoutIme_hidesBubble() {
+        // Galaxy Store (and similar) show a circling reload as a system or
+        // application dialog. That is not a keyboard, even if the app window shrinks.
+        val app = window(BubbleVisibility.TYPE_APPLICATION, height = 600)
+        val spinner = window(BubbleVisibility.TYPE_SYSTEM, width = 1080, height = 1080)
+        assertFalse(resolved(listOf(app, spinner), appWindowHeight = 600))
+        assertFalse(
+            resolved(
+                listOf(window(BubbleVisibility.TYPE_APPLICATION, height = 400)),
+                inputFocused = false,
+                appWindowHeight = 400,
+            )
+        )
+        assertFalse(
+            resolved(
+                listOf(
+                    window(BubbleVisibility.TYPE_APPLICATION, height = 500),
+                    window(BubbleVisibility.TYPE_ACCESSIBILITY_OVERLAY, height = 1000),
+                ),
+                inputFocused = true,
+                appWindowHeight = 500,
+            )
+        )
+    }
+
+    @Test
+    fun emptyOrOffDisplayImeWindow_isIgnored() {
+        assertFalse(
+            resolved(listOf(window(BubbleVisibility.TYPE_INPUT_METHOD, width = 0, height = 0)))
+        )
+        assertFalse(
+            resolved(
+                windows = listOf(window(BubbleVisibility.TYPE_INPUT_METHOD, displayId = 2)),
+                currentDisplayId = 0,
+            )
+        )
+        assertTrue(
+            resolved(
+                windows = listOf(window(BubbleVisibility.TYPE_INPUT_METHOD, displayId = 0)),
+                currentDisplayId = 0,
+            )
+        )
+    }
+
+    @Test
+    fun realImeWindow_showsEvenIfAppWindowWasNotResized() {
+        assertTrue(
+            resolved(
+                windows = listOf(
+                    window(BubbleVisibility.TYPE_APPLICATION, height = 1000),
+                    window(BubbleVisibility.TYPE_INPUT_METHOD, height = 400),
+                ),
+                appWindowHeight = 1000,
+            )
+        )
+    }
+
+    @Test
+    fun heightFallback_onlyWhenWindowsUnavailableAndInputIsFocused() {
+        // Windows list unavailable, no focused input: stay hidden even if the window looks short.
+        assertFalse(resolved(windows = null, inputFocused = false, appWindowHeight = 600))
+        // Windows list unavailable and a focused input: height fallback may apply.
+        assertTrue(resolved(windows = null, inputFocused = true, appWindowHeight = 600))
+        assertFalse(resolved(windows = null, inputFocused = true, appWindowHeight = 1000))
+        assertFalse(resolved(windows = null, inputFocused = true, appWindowHeight = null))
+        // A usable list without an IME never uses the height fallback.
+        assertFalse(
+            resolved(
+                windows = listOf(window(BubbleVisibility.TYPE_APPLICATION, height = 600)),
+                inputFocused = true,
+                appWindowHeight = 600,
+            )
+        )
     }
 
     @Test
@@ -80,50 +181,6 @@ class BubbleVisibilityTest {
         assertFalse(BubbleVisibility.fallbackFromWindowHeight(1000, 950))
         assertFalse(BubbleVisibility.fallbackFromWindowHeight(1000, null))
         assertFalse(BubbleVisibility.fallbackFromWindowHeight(0, 100))
-    }
-
-    @Test
-    fun resolvedKeyboardUsesImeWindowOrHeightFallback() {
-        // IME window is enough, even if the app window was not resized (adjustPan).
-        assertTrue(
-            BubbleVisibility.resolvedKeyboardVisible(
-                windowTypes = listOf(1, BubbleVisibility.TYPE_INPUT_METHOD),
-                screenHeight = 1000,
-                appWindowHeight = 1000,
-            )
-        )
-        // No IME type, but the app window is short: fallback (some IMEs omit the type).
-        assertTrue(
-            BubbleVisibility.resolvedKeyboardVisible(
-                windowTypes = listOf(1),
-                screenHeight = 1000,
-                appWindowHeight = 600,
-            )
-        )
-        // Windows list unavailable: use height.
-        assertTrue(
-            BubbleVisibility.resolvedKeyboardVisible(
-                windowTypes = null,
-                screenHeight = 1000,
-                appWindowHeight = 600,
-            )
-        )
-        // No IME type and a full-height app window: hidden.
-        assertFalse(
-            BubbleVisibility.resolvedKeyboardVisible(
-                windowTypes = listOf(1),
-                screenHeight = 1000,
-                appWindowHeight = 1000,
-            )
-        )
-        // Nothing to go on: treat as hidden.
-        assertFalse(
-            BubbleVisibility.resolvedKeyboardVisible(
-                windowTypes = null,
-                screenHeight = 1000,
-                appWindowHeight = null,
-            )
-        )
     }
 
     @Test
