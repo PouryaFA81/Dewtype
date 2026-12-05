@@ -1,58 +1,147 @@
-# Dewtype
+<p align="center">
+  <img src="docs/images/icon.png" width="96" height="96" alt="Dewtype icon">
+</p>
 
-[![Android CI](https://github.com/PouryaFA81/Dewtype/actions/workflows/android.yml/badge.svg)](https://github.com/PouryaFA81/Dewtype/actions/workflows/android.yml)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-2FA791.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/PouryaFA81/Dewtype?color=7FE0CC)](https://github.com/PouryaFA81/Dewtype/releases/latest)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-7FE0CC.svg)](CONTRIBUTING.md)
+<h1 align="center">Dewtype</h1>
 
-Android voice dictation with a floating bubble. Speak into any text field in any app. By default speech is recognised **on your phone** with a language pack you download once; using a speech-to-text server **you** run is optional. There is no cloud STT.
+<p align="center"><strong>Dictate anywhere. On your phone, in your words.</strong></p>
 
-Dewtype is an independent Android app inspired by [cjpais/Handy](https://github.com/cjpais/Handy); not affiliated. The recording → VAD → speech-to-text → optional LLM cleanup → insert-text pipeline follows Handy's design (MIT). See [NOTICE](NOTICE).
+<p align="center">
+  Tap a floating droplet, speak, and the text appears in whatever app you are typing in.<br>
+  Speech is recognised <strong>on your phone</strong> with a language pack you download once.<br>
+  Using a speech-to-text server you run is optional. There is no cloud STT.
+</p>
 
-Website: [pouryafa81.github.io/Dewtype](https://pouryafa81.github.io/Dewtype/). Download the signed APK from [GitHub Releases](https://github.com/PouryaFA81/Dewtype/releases/latest).
+<p align="center">
+  <a href="https://github.com/PouryaFA81/Dewtype/actions/workflows/android.yml"><img src="https://github.com/PouryaFA81/Dewtype/actions/workflows/android.yml/badge.svg" alt="Android CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-2FA791.svg" alt="License: GPL-3.0-or-later"></a>
+  <a href="https://github.com/PouryaFA81/Dewtype/releases/latest"><img src="https://img.shields.io/github/v/release/PouryaFA81/Dewtype?color=7FE0CC" alt="Latest release"></a>
+  <a href="https://pouryafa81.github.io/Dewtype/"><img src="https://img.shields.io/badge/website-pouryafa81.github.io-2FA791.svg" alt="Website"></a>
+  <a href="https://github.com/PouryaFA81/Dewtype/releases/latest"><img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-2FA791?logo=android&logoColor=white" alt="Android 8.0+, API 26"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-7FE0CC.svg" alt="PRs welcome"></a>
+</p>
 
-**Status:** early open-source release (v0.5). Signed APKs are published on GitHub Releases for each version tag. CI builds a debug APK for every pull request. Not a Play Store build.
+<p align="center">
+  <a href="https://pouryafa81.github.io/Dewtype/">Website</a> ·
+  <a href="https://github.com/PouryaFA81/Dewtype/releases/latest">Download the APK</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-## Features
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/hero-dark.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <source type="image/webp" srcset="docs/images/hero-light.webp">
+    <img src="docs/images/hero-light.png" alt="Dewtype on three phones: language setup, profiles, and history" width="800">
+  </picture>
+</p>
 
-- **Floating dictation bubble** over other apps (no custom keyboard). Tap or hold to record; shows only when the keyboard is open by default; optionally auto-stop when silence is detected.
-- **Text insertion** via an Accessibility Service: `ACTION_SET_TEXT` with cursor handling, then a verified clipboard + `ACTION_PASTE` fallback for fields that ignore `SET_TEXT`. A toast explains the failure if both methods fail.
-- **Self-hosted STT** through any OpenAI-compatible `POST {base_url}/v1/audio/transcriptions` endpoint, plus **optional LLM cleanup** via `POST {llm_url}/v1/chat/completions` (filler removal and punctuation). Cleanup falls back to the raw transcript on error or after 3 seconds.
-- **Connection profiles** you can switch from Settings, a long-press on the bubble, or the Quick Settings tile: Tailscale / private HTTP, local-network HTTP, or public HTTPS.
-- **Authentication:** none, bearer API key, HTTP Basic, or a custom header. Secrets stay in EncryptedSharedPreferences. Profiles can be exported without secrets.
-- **Silence guard:** recordings without enough detected speech (about 0.3 s) are not sent to the server, so silence is not transcribed into invented text.
-- **Custom dictionary** (hinted to STT and cleanup) and **snippets** (a trigger phrase expands to saved text).
-- **English and Persian (fa)**, with RTL, Persian letter, and ZWNJ handling. Language can be auto-detect, English, or Persian.
-- **Basic command mode:** if text is selected when you start recording, the transcript is sent as an instruction to rewrite that selection (requires a cleanup LLM endpoint).
-- First-run onboarding for required permissions, including help for the Android 13+ “restricted settings” prompt on sideloaded builds.
-- An in-settings **Last Dictation (Debug)** panel, kept in memory only and cleared when the process dies.
+Dewtype is an independent Android app inspired by [cjpais/Handy](https://github.com/cjpais/Handy); not affiliated. The recording → voice activity detection → speech-to-text → optional LLM cleanup → insert-text pipeline follows Handy's design (MIT). See [NOTICE](NOTICE).
 
-Added in v0.5:
-
-- **On-device speech recognition by default**, with [tinyasr](https://github.com/dkaraush/tinyasr) (GPL-3.0-or-later, Zipformer2) built into the app. First run asks for your languages and downloads the matching pack (about 30 to 37 MB each). Audio never leaves the phone, and it works offline.
-- **Supported languages on the phone:** English, Russian, Ukrainian, Spanish, Italian, Portuguese, French, German, Polish, Czech, Slovak, Turkish, Azerbaijani, Arabic, Persian, Hindi, Marathi, Urdu, Uzbek, Khmer, Indonesian, Malay and Chinese, in 12 packs. Packs are pinned to one tinyasr commit and checked by SHA-256; download, cancel and delete them in Settings → Language packs.
-- **Each profile picks its engine:** On this phone or Own server. The server fields appear only for Own server. Existing server profiles keep working unchanged. Auto-detect across enabled profiles and the transcript filter work with both engines.
-- **License:** Dewtype is now GPL-3.0-or-later (see [License](#license)).
-
-Added in v0.4:
-
-- **Filter bad transcripts:** collapses runaway repeats and drops words in a script outside your selected languages (on by default).
-- **Profile-first Settings:** each profile shows its languages, model and cleanup, with an on/off switch. Two enabled profiles auto-detect the language and route cleanup to the matching one; one enabled profile locks that language.
-
-Added in v0.2 and v0.3:
-
-- **Bubble appearance:** size, opacity and shrink-to-dot with a live preview; tap or **Hold to talk**.
-- **Dictionary and Snippets** screens, grouped Settings, and a short first-run tip.
-- **Protection for sensitive fields:** the droplet hides and Dewtype never records, inserts or reads text in password, card, PIN and one-time-code fields.
-- **Session limit** (default 5:00) with a warning and a longer server read timeout for long audio.
-- **Cleanup rules:** self-correction, spoken punctuation and numbered lists, switchable per language (English on, Persian off by default).
-- **Writing styles** for Personal, Work, Email and Other apps, in English and Persian, with previews.
-- **Optional local history** with a word count, **quiet-speech controls** (input gain and sensitivity), and **export or import** of dictionary, snippets, profiles and settings as JSON (secrets excluded unless you opt in).
-- F-Droid metadata is in `fastlane/`; see [docs/FDROID.md](docs/FDROID.md).
+**Status:** early open-source release. Signed APKs are published on [GitHub Releases](https://github.com/PouryaFA81/Dewtype/releases/latest) for each version tag. CI builds a debug APK for every pull request. This is not a Play Store build.
 
 ## Screenshots
 
-Screenshots will be added after the design pass.
+Light and dark variants follow your GitHub theme.
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/onboarding-dark.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/onboarding-dark.png">
+        <source type="image/webp" srcset="docs/images/onboarding-light.webp">
+        <img src="docs/images/onboarding-light.png" alt="First-run setup: pick languages and download a pack" width="220">
+      </picture>
+      <br><sub>Onboarding and pack download</sub>
+    </td>
+    <td align="center" width="25%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/settings-dark.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
+        <source type="image/webp" srcset="docs/images/settings-light.webp">
+        <img src="docs/images/settings-light.png" alt="Settings with profiles, languages and cleanup" width="220">
+      </picture>
+      <br><sub>Profiles in Settings</sub>
+    </td>
+    <td align="center" width="25%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/bubble-keyboard-dark.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/bubble-keyboard-dark.png">
+        <source type="image/webp" srcset="docs/images/bubble-keyboard-light.webp">
+        <img src="docs/images/bubble-keyboard-light.png" alt="The Dewtype droplet floating above a keyboard in a note" width="220">
+      </picture>
+      <br><sub>Bubble over the keyboard</sub>
+    </td>
+    <td align="center" width="25%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/history-dark.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png">
+        <source type="image/webp" srcset="docs/images/history-light.webp">
+        <img src="docs/images/history-light.png" alt="Optional local history of recent dictations" width="220">
+      </picture>
+      <br><sub>History</sub>
+    </td>
+  </tr>
+</table>
+
+## Features
+
+- **Floating droplet** — Dewtype is not a keyboard. Keep the one you already like. The bubble appears only while the keyboard is open (on by default), and you tap or hold it to record.
+- **On-device recognition** — [tinyasr](https://github.com/dkaraush/tinyasr) is built in. Download a language pack (about 30 to 37 MB) and dictate offline. Audio never leaves the phone.
+- **Your own server, optional** — point a profile at any OpenAI-compatible `POST {base_url}/v1/audio/transcriptions` endpoint you run. Server fields stay hidden until you pick this engine.
+- **Profiles and auto routing** — each profile has its own engine, languages and cleanup, with an on/off switch. Two enabled profiles detect the language and route cleanup to the matching one; one enabled profile locks that language. Switch from Settings, a long-press on the bubble, or the Quick Settings tile.
+- **TranscriptGuard** — filters runaway repeats and words in a script outside your selected languages before anything is inserted (on by default).
+- **Cleanup, styles and snippets** — optional LLM cleanup via `POST {llm_url}/v1/chat/completions` (falls back to the raw transcript on error or after 3 seconds), writing styles for different apps, a custom dictionary, and snippet expansion.
+- **Safe around secrets** — the droplet hides and Dewtype never records, inserts or reads text in password, card, PIN or one-time-code fields.
+- **Yours to keep** — optional local history, quiet-speech controls, and export or import of dictionary, snippets, profiles and settings as JSON (secrets excluded unless you opt in). No analytics, telemetry, crash reporters or Google Play services.
+
+## How it works
+
+```mermaid
+flowchart LR
+  mic["Microphone"] --> vad["Voice activity detection"]
+  vad --> engine{"Engine"}
+  engine -->|"On this phone"| tiny["tinyasr"]
+  engine -->|"Own server"| stt["Your STT server"]
+  tiny --> guard["TranscriptGuard"]
+  stt --> guard
+  guard --> polish["Cleanup, style and snippets"]
+  polish --> insert["Insert via Accessibility"]
+```
+
+Recordings without enough detected speech (about 0.3 s) are not transcribed, so silence is not turned into invented text. A session limit (default 5:00) caps a long recording. Text is inserted with `ACTION_SET_TEXT`, then a verified clipboard + `ACTION_PASTE` fallback for fields that ignore `SET_TEXT`. If both methods fail, a toast explains what happened. Typing into some web boxes also falls back to pasting; if a page blocks that, you get a “Copied, paste it” notice.
+
+**Basic command mode:** if text is selected when you start recording, the transcript is sent as an instruction to rewrite that selection (requires a cleanup LLM endpoint).
+
+## Supported languages
+
+Recognised on the phone, from 12 downloadable packs that cover 23 languages:
+
+Arabic, Azerbaijani, Chinese, Czech, English, French, German, Hindi, Indonesian, Italian, Khmer, Malay, Marathi, Persian, Polish, Portuguese, Russian, Slovak, Spanish, Turkish, Ukrainian, Urdu and Uzbek.
+
+Right-to-left text stays right-to-left. Packs are pinned to a tinyasr commit and checked by SHA-256; you can download, cancel or delete them in Settings. With your own server, any language that server supports works too.
+
+## Install
+
+1. Download the signed APK from [GitHub Releases](https://github.com/PouryaFA81/Dewtype/releases/latest).
+2. Sideload it, then walk through first-run setup: choose your languages, download a pack, and grant overlay, accessibility and microphone access. On Android 13+ a sideloaded build may need the “restricted settings” toggle for accessibility; onboarding explains this.
+3. Open a text field so the keyboard — and the droplet — appear. Tap the droplet and speak.
+
+To use a server you run, add or edit a profile, set the engine to **Own server**, and enter its URL. Existing server profiles keep working unchanged.
+
+F-Droid metadata lives in `fastlane/`; a store listing is not submitted yet. See [docs/FDROID.md](docs/FDROID.md).
+
+## Build from source
+
+Requirements: **JDK 17** and an Android SDK with **API 35** (minimum SDK 26).
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. CI runs the same tasks and uploads the APK as an artifact. For a manual test plan, see [TESTING.md](TESTING.md).
 
 ## Compatible servers
 
@@ -63,12 +152,12 @@ URL rules enforced by the app:
 - `https://` is allowed for any host.
 - Plain `http://` is allowed only for localhost, RFC1918 LAN ranges, Tailscale `100.64.0.0/10`, `*.ts.net`, and `*.local`. Public hosts must use HTTPS.
 
-You can optionally trust a user-installed CA per profile. Vendor cloud STT SDKs are not supported.
+You can optionally trust a user-installed CA per profile. Vendor cloud STT SDKs are not supported. Use placeholders such as `https://stt.example.com` in issues and pull requests — never commit real server URLs or keys.
 
 ## Privacy
 
-- Audio and transcripts go only to the server URLs you configure. The app includes no analytics, telemetry, crash reporters, or Google Play services.
-- The Accessibility Service is limited to inserting text into the focused field and reading the current selection for command mode. It does not read, store, or send other screen content.
+- On-device profiles keep audio on the phone. For Own server profiles, audio and transcripts go only to the URLs you configure.
+- The Accessibility Service is limited to inserting text into the focused field and reading the current selection for command mode. It does not read, store or send other screen content.
 - API keys and passwords are stored in EncryptedSharedPreferences. Connection-profile exports omit secrets.
 
 ## Permissions
@@ -80,18 +169,7 @@ You can optionally trust a user-installed CA per profile. Vendor cloud STT SDKs 
 | Accessibility | Find the focused text field and insert text, or read the current selection for command mode. No other screen content is used. |
 | Notifications / foreground service | Keep the bubble and recorder alive while you dictate. |
 | Ignore battery optimizations (requested) | Reduce the chance the system will kill the bubble service. |
-| Internet | Reach only the STT and LLM URLs you configure. |
-
-## Build
-
-Requirements: **JDK 17** and an Android SDK with **API 35** (minimum SDK 26).
-
-```bash
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
-```
-
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. CI runs the same tasks and uploads the APK as an artifact. For a manual test plan, see [TESTING.md](TESTING.md).
+| Internet | Download language packs, and reach only the STT and LLM URLs you configure. |
 
 ## Documentation
 
@@ -101,12 +179,20 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. CI runs
 - [SECURITY.md](SECURITY.md) — reporting vulnerabilities
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - [AGENTS.md](AGENTS.md) — rules for coding agents
-- [NOTICE](NOTICE) — attribution for Handy-inspired pipeline design and prompts
-
-## License
-
-Dewtype is free software, released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). Versions up to 0.4.0 were released under the MIT License; those releases stay MIT. Third-party notices (the MIT-licensed Handy design and others) live in [NOTICE](NOTICE), and the dependency license audit is in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+- [NOTICE](NOTICE) — attribution for Handy-inspired pipeline design, tinyasr and Silero VAD
+- [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) — dependency license audit
+- [docs/DESIGN.md](docs/DESIGN.md) — design notes
 
 ## Contributing
 
 Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and look for issues labelled [good first issue](https://github.com/PouryaFA81/Dewtype/labels/good%20first%20issue).
+
+## License
+
+Dewtype is free software, released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). Versions up to 0.4.0 were released under the MIT License; those releases stay MIT. Third-party notices live in [NOTICE](NOTICE).
+
+## Credits
+
+- [tinyasr](https://github.com/dkaraush/tinyasr) by Dmitry Karaush (GPL-3.0-or-later) — on-device speech recognition, including the downloadable language packs
+- [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) — voice activity detection
+- [cjpais/Handy](https://github.com/cjpais/Handy) (MIT) — inspiration for the dictation pipeline and prompts; Dewtype is not affiliated
