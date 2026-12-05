@@ -16,6 +16,7 @@ import app.dewtype.network.SttClient
 import app.dewtype.network.SttResult
 import app.dewtype.network.SttTranscribeRequest
 import app.dewtype.network.SttTranscriber
+import app.dewtype.engine.OnDeviceTranscriber
 
 sealed class PipelineResult {
     data class Success(
@@ -32,7 +33,9 @@ sealed class PipelineResult {
 
 class DictationPipeline(
     private val sttClient: SttTranscriber = SttClient(),
-    private val cleanupClient: CleanupClient = CleanupClient()
+    private val cleanupClient: CleanupClient = CleanupClient(),
+    /** Runs profiles whose engine is "On this phone". Null where no on-device engine exists (some tests). */
+    private val onDevice: OnDeviceTranscriber? = null
 ) {
     suspend fun processPcm(
         pcmSamples: ShortArray,
@@ -72,7 +75,7 @@ class DictationPipeline(
         val prompt = DictionarySnippetProcessor.buildSttPrompt(settings.dictionaryTerms)
         return when (val plan = ProfileRouting.plan(settings)) {
             RoutingPlan.None ->
-                PipelineResult.Error("No server profile configured. Add one in Dewtype Settings.")
+                PipelineResult.Error("No profile set up. Download a language pack or add your server in Dewtype settings.")
             is RoutingPlan.Locked -> {
                 val result = transcribe(plan.profile, secretsFor, wavBytes, prompt, plan.profile.languageHint, verbose = false)
                 when (result) {
@@ -109,7 +112,13 @@ class DictationPipeline(
         appPackage: String?,
         secretsFor: (String) -> ProfileSecrets
     ): PipelineResult {
-        var first = transcribe(plan.endpoint, secretsFor, wavBytes, prompt, language = null, verbose = true)
+        if (ProfileRouting.mixedEngines(plan.candidates)) {
+            // Different packs or engines: no single pass hears every language, so try each and keep the cleanest.
+            return fallbackLocked(plan, wavBytes, prompt, settings, selectedTextForCommand, appPackage, secretsFor, first = null)
+        }
+        val deviceLangs = if (plan.candidates.any { it.languageCodes.isEmpty() }) emptySet()
+        else plan.candidates.flatMap { it.languageCodes }.toSet()
+        var first = transcribe(plan.endpoint, secretsFor, wavBytes, prompt, language = null, verbose = true, deviceLangs = deviceLangs)
         if (first is SttResult.Error && (first.httpCode == 400 || first.httpCode == 422)) {
             first = transcribe(plan.endpoint, secretsFor, wavBytes, prompt, language = null, verbose = false)
         }
@@ -160,42 +169,58 @@ class DictationPipeline(
         selectedTextForCommand: String?,
         appPackage: String?,
         secretsFor: (String) -> ProfileSecrets,
-        first: SttResult.Success
+        first: SttResult.Success?
     ): PipelineResult {
-        data class Attempt(val profile: ServerProfile, val raw: String, val guard: GuardResult, val latencyMs: Long)
+        data class Attempt(
+            val profile: ServerProfile,
+            val raw: String,
+            val guard: GuardResult,
+            val latencyMs: Long,
+            val detected: String?
+        )
 
         val attempts = mutableListOf<Attempt>()
-        fun add(profile: ServerProfile, raw: String, latencyMs: Long) {
+        var lastError: String? = null
+        fun add(profile: ServerProfile, raw: String, latencyMs: Long, detected: String?) {
             val langs = profile.languageCodes.ifEmpty { settings.effectiveLanguages }
-            attempts += Attempt(profile, raw, TranscriptGuard.inspect(raw, langs, settings.transcriptGuard), latencyMs)
+            attempts += Attempt(profile, raw, TranscriptGuard.inspect(raw, langs, settings.transcriptGuard), latencyMs, detected)
         }
 
-        val firstMatch = ProfileRouting.match(first.detectedLanguage, plan.candidates, plan.preferred)
-        add(firstMatch ?: plan.preferred, first.text, first.latencyMs)
-
         val alreadyTried = mutableSetOf<Pair<Pair<String, String>, String?>>()
-        alreadyTried += ProfileRouting.endpointKey(plan.endpoint) to null
+        if (first != null) {
+            val firstMatch = ProfileRouting.match(first.detectedLanguage, plan.candidates, plan.preferred)
+            add(firstMatch ?: plan.preferred, first.text, first.latencyMs, first.detectedLanguage)
+            alreadyTried += ProfileRouting.endpointKey(plan.endpoint) to null
+        }
 
         for (profile in plan.candidates) {
-            val hints: List<String?> = profile.languageCodes.toList().ifEmpty { listOf(null) }
+            // An on-device pack decides between a profile's languages itself, so it runs once per profile.
+            val hints: List<String?> = if (profile.isOnDevice) listOf(profile.languageCodes.sorted().joinToString(",").ifEmpty { null })
+            else profile.languageCodes.toList().ifEmpty { listOf(null) }
             for (hint in hints) {
                 val key = ProfileRouting.endpointKey(profile) to hint
                 if (!alreadyTried.add(key)) continue
-                when (val result = transcribe(profile, secretsFor, wavBytes, prompt, hint, verbose = false)) {
-                    is SttResult.Error -> Unit
-                    is SttResult.Success -> add(profile, result.text, result.latencyMs)
+                val result = if (profile.isOnDevice) {
+                    transcribe(profile, secretsFor, wavBytes, prompt, language = null, verbose = false, deviceLangs = profile.languageCodes)
+                } else {
+                    transcribe(profile, secretsFor, wavBytes, prompt, hint, verbose = false)
+                }
+                when (result) {
+                    is SttResult.Error -> lastError = result.message
+                    is SttResult.Success -> add(profile, result.text, result.latencyMs, result.detectedLanguage)
                 }
             }
         }
 
-        val detectedCode = Languages.normalizeCode(first.detectedLanguage)
+        val firstDetected = Languages.normalizeCode(first?.detectedLanguage)
         val best = attempts.minWithOrNull(
             compareBy<Attempt> { it.guard.damage }
                 .thenBy { attempt ->
-                    if (detectedCode != null && detectedCode in attempt.profile.languageCodes) 0 else 1
+                    val code = firstDetected ?: Languages.normalizeCode(attempt.detected)
+                    if (code != null && code in attempt.profile.languageCodes) 0 else 1
                 }
                 .thenByDescending { it.guard.text.length }
-        ) ?: return PipelineResult.NoSpeech
+        ) ?: return lastError?.let { PipelineResult.Error(it) } ?: PipelineResult.NoSpeech
         if (best.guard.text.isBlank() && best.raw.isBlank()) return PipelineResult.NoSpeech
         return finish(
             raw = best.raw,
@@ -215,8 +240,15 @@ class DictationPipeline(
         wavBytes: ByteArray,
         prompt: String?,
         language: String?,
-        verbose: Boolean
+        verbose: Boolean,
+        /** On-device only: languages to recognise in when [language] is null (empty: the profile's, or the whole pack). */
+        deviceLangs: Set<String>? = null
     ): SttResult {
+        if (profile.isOnDevice) {
+            val engine = onDevice ?: return SttResult.Error("The on-device engine is not available.")
+            val langs = language?.let { setOf(it) } ?: deviceLangs ?: profile.languageCodes
+            return engine.transcribe(wavBytes, profile.packId, langs)
+        }
         val secrets = secretsFor(profile.id)
         val authHeader = try {
             AuthHeaderProvider.buildAuthHeader(profile, secrets)

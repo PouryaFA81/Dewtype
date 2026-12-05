@@ -32,7 +32,7 @@ object TranscriptGuard {
     private const val CHAR_UNIT_MIN_REPEATS = 4
     private const val CHAR_RUN_MAX = 3
 
-    private val LATIN_DIACRITIC_LANGS = setOf("tr", "de", "fr", "es", "it", "pt")
+    private val LATIN_DIACRITIC_LANGS = setOf("tr", "de", "fr", "es", "it", "pt", "pl", "cs", "sk", "az", "uz", "ms", "id")
 
     fun clean(text: String, languages: Set<String>, enabled: Boolean = true): String =
         inspect(text, languages, enabled).text
@@ -137,8 +137,12 @@ object TranscriptGuard {
         val s = mutableSetOf<UnicodeScript>()
         for (l in languages) when (l) {
             "fa", "ar" -> s += UnicodeScript.ARABIC
-            "ru" -> s += UnicodeScript.CYRILLIC
-            "hi" -> s += UnicodeScript.DEVANAGARI
+            // The on-device Hindi, Marathi and Urdu models keep English words in Latin letters.
+            "ur" -> { s += UnicodeScript.ARABIC; s += UnicodeScript.LATIN }
+            "ru", "uk" -> s += UnicodeScript.CYRILLIC
+            "hi", "mr" -> { s += UnicodeScript.DEVANAGARI; s += UnicodeScript.LATIN }
+            "km" -> s += UnicodeScript.KHMER
+            "uz" -> { s += UnicodeScript.LATIN; s += UnicodeScript.CYRILLIC }
             "zh" -> s += UnicodeScript.HAN
             "ja" -> { s += UnicodeScript.HAN; s += UnicodeScript.HIRAGANA; s += UnicodeScript.KATAKANA }
             "ko" -> { s += UnicodeScript.HANGUL; s += UnicodeScript.HAN }

@@ -38,16 +38,23 @@ fun LanguagesScreen(
     onSave: (Set<String>) -> Unit,
     onBack: () -> Unit,
     initialQuery: String = "",
+    /** Languages to offer; an on-device profile offers only its pack's. */
+    options: List<app.dewtype.data.DictationLanguage> = app.dewtype.data.Languages.all,
+    onDevice: Boolean = false,
 ) {
     var draft by rememberSaveable { mutableStateOf(selected.sorted().joinToString(",")) }
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     val chosen = draft.split(',').filter { it.isNotEmpty() }.toSet()
-    val shown = Languages.filter(query)
+    val shown = Languages.filter(query, options)
     val changed = chosen != selected
 
     GlassScreen(title = "Languages", onBack = onBack) {
         Text(
-            if (chosen.isEmpty()) "Auto-detect: the server decides the language for each dictation."
+            if (onDevice) {
+                if (chosen.isEmpty()) "Auto-detect: the pack decides between all of its languages for each dictation."
+                else if (chosen.size == 1) "The pack listens for this language only, which is the most accurate."
+                else "The pack decides between these languages for each dictation."
+            } else if (chosen.isEmpty()) "Auto-detect: the server decides the language for each dictation."
             else if (chosen.size == 1) "Dewtype tells the server this language, which is the most accurate."
             else "With several languages the server auto-detects between them for each dictation.",
             style = MaterialTheme.typography.bodyMedium,

@@ -1,7 +1,7 @@
 package app.dewtype.data
 
 /**
- * Decides which server profile handles a dictation, based on which profiles are enabled:
+ * Decides which profile (on-device pack or own server) handles a dictation, based on which profiles are enabled:
  * - one enabled profile: lock to that profile and send its language, if it has exactly one;
  * - two or more enabled: first transcribe with no language hint, then route the result
  *   to the profile whose languages include the detected language.
@@ -30,7 +30,12 @@ object ProfileRouting {
     }
 
     fun endpointKey(profile: ServerProfile): Pair<String, String> =
-        profile.baseUrl.trim().trimEnd('/').lowercase() to profile.sttModel.trim()
+        if (profile.isOnDevice) "device" to profile.packId
+        else profile.baseUrl.trim().trimEnd('/').lowercase() to profile.sttModel.trim()
+
+    /** True when the enabled profiles do not share one engine, so no single first pass can hear every language. */
+    fun mixedEngines(candidates: List<ServerProfile>): Boolean =
+        candidates.any { it.isOnDevice } && candidates.map { endpointKey(it) }.distinct().size > 1
 
     /**
      * Picks the enabled profile whose languages include [detected].

@@ -41,6 +41,20 @@ MIT License:
   THE SOFTWARE.
 
 ------------------------------------------------------------------------------
+tinyasr (on-device speech recognition)
+------------------------------------------------------------------------------
+native/tinyasr is tinyasr by Dmitry Karaush (https://github.com/dkaraush/tinyasr),
+licensed under the GNU General Public License v3.0 or later. Its model files,
+which Dewtype downloads when the user picks a language pack, are under the same
+license. The models were trained primarily on YODAS v3 (ESPnet, CC BY 3.0), a
+corpus of Creative Commons-licensed YouTube audio; see its dataset card for
+per-source attribution. The Uzbek model was trained in collaboration with
+kotib.ai.
+
+Voice activity detection uses Silero VAD (https://github.com/snakers4/silero-vad),
+MIT License, Copyright (c) 2020-present Silero Team.
+
+------------------------------------------------------------------------------
 Libraries
 ------------------------------------------------------------------------------
 AndroidX, Jetpack Compose, Material icons, Kotlin, kotlinx.coroutines,

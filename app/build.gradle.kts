@@ -8,6 +8,7 @@ plugins {
 android {
     namespace = "app.dewtype"
     compileSdk = 35
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "app.dewtype"
@@ -20,6 +21,21 @@ android {
         )
         versionCode = version.code
         versionName = version.name
+
+        // On-device engine: tinyasr (native/tinyasr, Rust) behind a small JNI layer (native/jni).
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+    }
+
+    // Builds libdewtype_asr.so with CMake, which runs cargo for each ABI. Needs Rust and its Android targets
+    // (see native/README.md). -Pdewtype.skipNative=true builds without it; the on-device engine then reports
+    // itself unavailable and own-server profiles still work.
+    if (providers.gradleProperty("dewtype.skipNative").orNull != "true") {
+        externalNativeBuild {
+            cmake {
+                path = file("../native/jni/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
     }
 
     // Release signing: only configured when the keystore env vars are present
@@ -81,6 +97,12 @@ android {
                 test.dependsOn(syncRobolectricJars)
                 test.systemProperty("robolectric.offline", "true")
                 test.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-deps").get().asFile.path)
+                // Optional: real tinyasr JNI smoke test on the host (see native/host-smoke.sh).
+                System.getProperty("dewtype.asr.hostLibDir")?.let {
+                    test.systemProperty("java.library.path", it)
+                    test.systemProperty("dewtype.asr.models", System.getProperty("dewtype.asr.models") ?: "")
+                    test.systemProperty("dewtype.asr.wav", System.getProperty("dewtype.asr.wav") ?: "")
+                }
                 // Optional: render screenshots of the real screens (see docs/DESIGN.md).
                 System.getProperty("dewtype.screenshots.dir")?.let {
                     test.systemProperty("dewtype.screenshots.dir", it)
