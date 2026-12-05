@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android network_security_config.xml cannot match IP CIDR ranges (such as
+  192.168.0.0/16 or Tailscale 100.64.0.0/10), so cleartextTrafficPermitted="true"
+  is set here and UrlPolicy (enforced in SttRequestBuilder, CleanupClient, and
+  HttpClientFactory interceptors) is the single gate that allows plain HTTP only
+  for private targets and refuses HTTP for all public hosts.
+  User-added CA trust stays OFF by default and is opt-in per profile.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

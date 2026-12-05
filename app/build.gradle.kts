@@ -1,0 +1,147 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    namespace = "app.dewtype"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "app.dewtype"
+        minSdk = 26
+        targetSdk = 35
+        val version = resolveAppVersion(
+            tagName = System.getenv("GITHUB_REF_NAME"),
+            fallbackName = providers.gradleProperty("dewtype.versionName").get(),
+            fallbackCode = providers.gradleProperty("dewtype.versionCode").get().toInt(),
+        )
+        versionCode = version.code
+        versionName = version.name
+    }
+
+    // Release signing: only configured when the keystore env vars are present
+    // (CI secrets). Without them (forks, local builds) the build still works:
+    // debug uses the default debug key and release stays unsigned.
+    val keystorePath = System.getenv("DEWTYPE_KEYSTORE_FILE")
+    val hasSigning = !keystorePath.isNullOrBlank() && file(keystorePath).exists()
+    if (hasSigning) {
+        signingConfigs {
+            create("dewtype") {
+                storeFile = file(keystorePath!!)
+                storePassword = System.getenv("DEWTYPE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("DEWTYPE_KEY_ALIAS")
+                keyPassword = System.getenv("DEWTYPE_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // A stable key lets CI builds update in place over each other.
+            if (hasSigning) signingConfig = signingConfigs.getByName("dewtype")
+        }
+        release {
+            if (hasSigning) signingConfig = signingConfigs.getByName("dewtype")
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    // Required for reproducible builds and by F-Droid: no Google-signed dependency blob in the APK.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+            isIncludeAndroidResources = true
+            all { test ->
+                test.dependsOn(syncRobolectricJars)
+                test.systemProperty("robolectric.offline", "true")
+                test.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-deps").get().asFile.path)
+                // Optional: render screenshots of the real screens (see docs/DESIGN.md).
+                System.getProperty("dewtype.screenshots.dir")?.let {
+                    test.systemProperty("dewtype.screenshots.dir", it)
+                    test.systemProperty("roborazzi.test.record", "true")
+                }
+            }
+        }
+    }
+}
+
+// Robolectric's Android runtime jar is resolved by Gradle (cached, works offline) instead of being
+// fetched by the test runner at run time, which is flaky on CI.
+// One configuration per SDK jar, because Gradle would otherwise keep only the newest version.
+val robolectricSdk34 by configurations.creating
+val robolectricSdk35 by configurations.creating
+val syncRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricSdk34)
+    from(robolectricSdk35)
+    into(layout.buildDirectory.dir("robolectric-deps"))
+}
+
+dependencies {
+    robolectricSdk34("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricSdk35("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.security.crypto)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.ui.test.junit4)
+}
+
+// Keep in sync with app.dewtype.version.AppVersion (same tag grammar and versionCode scheme).
+private data class ResolvedAppVersion(val name: String, val code: Int)
+
+private fun resolveAppVersion(tagName: String?, fallbackName: String, fallbackCode: Int): ResolvedAppVersion {
+    val match = Regex("""^v(\d+)\.(\d+)\.(\d+)$""").matchEntire(tagName ?: "")
+    if (match != null) {
+        val (major, minor, patch) = match.destructured
+        val code = major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
+        return ResolvedAppVersion("$major.$minor.$patch", code)
+    }
+    return ResolvedAppVersion(fallbackName, fallbackCode)
+}

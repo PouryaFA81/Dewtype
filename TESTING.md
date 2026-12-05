@@ -1,0 +1,195 @@
+# Manual Testing Guide (Dewtype v0.4)
+
+Follow these steps to install and verify **Dewtype** ([github.com/PouryaFA81/Dewtype](https://github.com/PouryaFA81/Dewtype)) on an Android phone (Android 8.0 / API 26 or newer).
+
+## Prerequisites
+- An Android phone (Android 8.0+).
+- One or more self-hosted OpenAI-compatible STT servers (e.g. **Speaches** running Whisper `large-v3-turbo` or `large-v3`) reachable over Tailscale, LAN, or public HTTPS.
+- *(Optional)* A reachable OpenAI-compatible LLM server (e.g. **Ollama** with `/v1/chat/completions`) for AI cleanup testing.
+
+---
+
+## 1. Download & Install the Debug APK
+1. Open the GitHub Actions run for this branch/PR and download the **`dewtype-debug-apk`** artifact.
+2. Unzip the archive to extract `app-debug.apk`.
+3. Install on your phone:
+   - Via ADB: `adb install -r app-debug.apk`
+   - Or tap `app-debug.apk` on your phone and allow installation from unknown sources if prompted.
+
+---
+
+## 2. Complete First-Run Onboarding (Permissions)
+Launch **Dewtype** and complete the four onboarding cards in order:
+
+1. **Floating Bubble Overlay (`SYSTEM_ALERT_WINDOW`)** — tap **Grant Overlay** → allow display over other apps → return and verify **Granted**.
+2. **Accessibility Text Insertion (`AccessibilityService`)**
+   - **Android 13+ sideloaded apps:** Tap **Android 13+ blocked?** → **Open App Info** → **⋮** (top-right) → **Allow restricted settings** → confirm with PIN/biometrics.
+   - Tap **Open Accessibility** → **Installed apps** → **Dewtype Text Insertion** → toggle ON → return and verify **Granted**.
+3. **Microphone (& Notifications)** — tap **Grant Microphone** and allow both microphone and notifications.
+4. **Battery Optimization Exemption** — tap **Exempt Battery** → **Allow**.
+5. Tap **Continue to Settings**.
+
+---
+
+## 3. Configure & Test Each Connection Profile Type
+
+Settings now opens on **Profiles** (above General and Privacy). Each profile is a card showing its name, language chips, model, cleanup on/off, an Active marker, and an on/off switch.
+
+### A. Tailscale / Private Network (HTTP)
+1. Under **Profiles**, tap **New** → choose **Tailscale / private (HTTP)**. The new profile card expands.
+2. Enter your Tailscale host URL (e.g. `http://100.x.y.z:8010` or `http://<machine>.<tailnet>.ts.net:8010`).
+3. Select **Bearer API key** (or **None**), enter your key (stored in `EncryptedSharedPreferences`), confirm the STT model, and tap **Save Profile**.
+4. Tap **Test connection**.
+   - **Expected:** Shows `HTTP 200 · <latency> ms — Connected` in green.
+
+### B. Local Network (HTTP)
+1. Tap **New** → choose **Local network (HTTP)**.
+2. Enter your LAN server URL (e.g. `http://192.168.x.x:8010` or `http://homelab.local:8010`).
+3. Set Auth (**Bearer API key** or **None**), confirm STT model, tap **Save Profile**, and tap **Test connection**.
+   - **Expected:** Shows `HTTP 200 · <latency> ms — Connected`.
+
+### C. Public Domain (HTTPS) + Auth Types + Opt-In User CA
+1. Tap **New** → choose **Public domain (HTTPS)**.
+2. **URL security rule check:** Type `http://stt.example.com` (plain HTTP on a public domain).
+   - **Expected:** Inline error appears refusing plain HTTP (`HTTPS is required for 'stt.example.com'`), **Save Profile** is disabled, and **Test connection** refuses the request before touching the network.
+3. Change the URL to `https://<your-public-domain>` and test your server's auth method:
+   - **Bearer API key:** Enter API key → **Test connection** → verify `HTTP 200 · ... — Connected`.
+   - **HTTP Basic:** Switch Authentication to **HTTP Basic**, enter username + password → **Test connection**.
+   - **Custom header:** Switch Authentication to **Custom header**, enter header name (e.g. `X-API-Key`) and value → **Test connection**.
+4. **Opt-in user CA check (optional):** If using a private CA certificate installed on Android, keep **Trust my own CA** OFF first and tap **Test connection** → verify a clear **TLS error** message appears. Toggle **Trust my own CA** ON, save, and tap **Test connection** again → verify it succeeds.
+5. **Diagnostic error checks:**
+   - Enter a wrong API key → **Test connection** shows `HTTP 401/403 · ... — Wrong API key or credentials`.
+   - Enter a nonexistent model name → **Test connection** shows `HTTP 404/400 · ... — Wrong model name`.
+   - Turn off Wi-Fi/Tailscale → **Test connection** shows `Unreachable host` / `Server unreachable`.
+6. **Languages:** In the expanded profile, tap **Languages** and pick the language this profile is for (e.g. English only). Save. The card should show an English chip.
+7. **Export without secrets:** Tap **Export**, paste into a text editor, and verify profile names/URLs/models/languages are exported with **zero** API keys, passwords, or header values.
+
+---
+
+## 4. Profile Switching, Enable/Disable, and Auto Language Routing
+1. Add two profiles that share a server (for example **English** with language English and AI Cleanup on, and **Persian** with language فارسی and cleanup off). Both switches on.
+   - **Expected:** A banner reads **Auto: English · فارسی**. The notification title is `Dewtype · Auto`. The Quick Settings tile subtitle includes `Auto`.
+2. **On/off:** Turn Persian off.
+   - **Expected:** The banner changes to **Locked to English**. Dictation sends `language=en`. The notification title includes `EN`. The English switch cannot be turned off while it is the only one on (toast: "Keep at least one profile on.").
+3. Turn Persian back on. Tap the Persian card: it expands and becomes Active (the preferred endpoint if the two servers ever differ). English stays enabled, so auto-detect remains on. Switching does not turn the other profile off.
+4. **Bubble long-press:** Turn **Floating Dictation Bubble** ON, then **long-press** (~0.5 s) the floating bubble without dragging.
+   - **Expected:** **Select Server Profile** lists only enabled profiles, each with its language; tapping one makes it Active and updates the notification.
+5. **Notification / tile:** With both enabled, use **Switch profile** or the Dewtype tile (while the bubble is running) to cycle the Active profile. Disabled profiles are skipped.
+6. **Routing:** With both profiles on, dictate a short English sentence, then a short Persian one.
+   - **Expected:** English uses the English profile (cleanup on, if configured). Persian uses the Persian profile (cleanup off). A mumbled or trailing clip should not produce a long repeat loop; if the first auto-detect looks wrong, Dewtype re-tries with each profile's language locked and keeps the cleaner result.
+
+---
+
+## 5. Silence Guard Verification
+1. Focus a text field in Notes (with some existing text, e.g., *"Keep this"*).
+2. Tap the floating bubble to start recording, stay **completely silent** for 2 seconds, and tap the bubble to stop.
+   - **Expected:** Toast shows **`No speech detected`**, nothing is inserted (no hallucinated Whisper letters), existing text is untouched, and server logs show **no request** was sent.
+3. Repeat with a very brief tap/noise (<0.3 s of speech).
+   - **Expected:** Toast shows **`No speech detected`** and nothing is sent or inserted.
+
+---
+
+## 6. Dictation Tests (English, Persian, Cleanup, Dictionary & Snippets)
+1. **English & Persian (`fa`):** Dictate into **Notes**, a **browser field**, and a **chat app** in both English and Persian (e.g. *"سلام، من می‌خواهم کتاب فارسی بخوانم."*).
+   - **Expected:** Text inserts at cursor without losing existing text; Persian stays RTL with `ی`/`ک` and ZWNJ preserved.
+2. **Custom Dictionary & Snippets:** Add a dictionary term and a snippet (e.g. `my email` → `user@example.test`) and confirm expansion works.
+3. **AI Cleanup & 3 s Fallback:** Enable AI Cleanup with your LLM URL/model and confirm filler removal; then point LLM URL to an unreachable port (e.g. `http://127.0.0.1:59999`) and confirm raw STT text is inserted within 3 seconds without crashing.
+
+---
+
+## 7. Insertion Diagnostics, Telegram Placeholder & Nextcloud Notes (Issue #4)
+1. **Telegram (English & Farsi):**
+   - Open an empty chat input in Telegram (showing `"Message"` placeholder).
+   - Dictate a Farsi sentence (e.g. *"سلام، تست"*).
+   - **Expected:** Only the Farsi text is inserted — `"Message"` is **not** prepended.
+2. **Nextcloud Notes (Verified `SET_TEXT` + `ACTION_PASTE` fallback):**
+   - Open a note in Nextcloud Notes and dictate a sentence.
+   - **Expected:** Even if `ACTION_SET_TEXT` returns `true` without updating the editor, Dewtype re-reads the field after ~150 ms, falls back to clipboard + `ACTION_PASTE`, and inserts the text (or shows a toast explaining what failed if both fail).
+3. **Last Dictation Debug Panel:**
+   - Return to Dewtype **Settings** and scroll to **Last Dictation (Debug)**.
+   - **Expected:** Shows `rawServerText`, `textAfterCleanup`, `textInserted`, and focused-node metadata (`package`, `className`, `isEditable`, `text`, `hintText`, `isShowingHintText`, `textSelectionStart/End`, `ACTION_SET_TEXT result`, `textAfterSetText (150ms)`, `ACTION_PASTE result`).
+   - Tap **Copy** to copy the debug block to the clipboard (e.g. for pasting onto PRs), and verify that force-closing/restarting the app clears the debug section completely (in-memory only).
+
+## Bubble appearance (on a phone)
+
+1. Settings > Bubble appearance. Drag Size and Opacity: the preview updates live, and the real bubble resizes and fades when you let go.
+2. Turn on "Shrink to a dot when idle": after about 2.5 s the idle bubble becomes a small dot; touching it grows it back. Start a dictation: the bubble is fully opaque while recording.
+3. With Calm motion / Remove animations on, the change should snap with no animation.
+
+## Tap and hold (on a phone)
+
+1. Default: tap the droplet to start, tap again to insert. Long-press opens the profile picker.
+2. Settings > General > Hold to talk: press and hold the droplet to record, release to insert. A quick tap still toggles hands-free recording.
+
+## Browser text boxes and keyboard-based bubble (on a phone)
+
+The bubble now follows the soft keyboard, not "a focused editable field". Web boxes (Chrome, Samsung Internet, contenteditable editors) often never report themselves as editable, which is why the droplet used to stay hidden on some sites.
+
+1. Settings > General > Show bubble only when the keyboard is open: this is on by default. Leave it on for this test. (Turn it off if you want the droplet to stay on screen even when the keyboard is hidden, except over password fields.)
+2. Open **Chrome**, tap a page **search box** so the keyboard comes up: the droplet should appear. Dictate a short phrase: the text should appear in the box (or, if the page blocks accessibility insertion, a toast says **Copied. Paste it into the field.** and a long-press paste should work). Dismiss the keyboard: the droplet should hide.
+3. Repeat in **Samsung Internet** on a search box.
+4. Open a **contenteditable** editor in the browser (for example a site with a rich-text compose box, or a `data:text/html,<div contenteditable=true style="min-height:50vh">type here</div>` page) and repeat: keyboard up shows the droplet, dictation inserts or offers paste, keyboard down hides it.
+5. Rotate the phone while the keyboard is up: the droplet should stay visible (it must not flicker away). Switch to the home screen or an app with no keyboard: the droplet should hide.
+6. Size, opacity, shrink-to-dot and Hold to talk should still work while the droplet is shown.
+7. **Sensitive fields:** in a native login screen, tap a password or OTP field: the droplet must stay hidden even though the keyboard is up. In a **web** password box this can fail, because Android often does not flag the field as a password; if the droplet appears, do not dictate into it, and file an issue with the site.
+
+## Batch 2 (not yet verified on a phone)
+
+Everything below passed unit and Robolectric tests but has not been run on a device. Each item lists what to check.
+
+### Sensitive fields (#3)
+1. Needs the accessibility service on. Open a login screen in any app and tap the password field: the droplet should disappear while the field is focused and come back when you move to a normal field.
+2. Same for a card number, CVV, PIN and one-time code field (banking and payment apps). If the droplet does not hide, note the app and field hint in an issue.
+3. In a normal field with Settings > Privacy > Protect sensitive fields off, the droplet stays visible in password fields. Turn it back on afterwards.
+
+### Session limit (#5)
+1. Settings > General > Session limit: set it to 1:00 (the minimum) to test quickly.
+2. Start a dictation and keep recording (speak or stay quiet with Auto-stop on silence turned off). At 0:45 a toast says about 0:15 is left; at 1:00 recording stops with a toast and the text recorded so far is still transcribed and inserted.
+3. With the default 5:00, a 4:00 warning and a 5:00 stop. Dictate a long passage (3+ minutes) and confirm the server does not time out; if it does, the message says the server took too long to transcribe.
+
+### Cleanup rules (#6)
+Needs a profile with AI Cleanup on and a reachable LLM.
+1. Settings > General > Cleanup rules: English is on, Persian is off by default.
+2. English: say "Meet at five, actually six" (expect "Meet at six"), "Hello comma how are you question mark" (expect "Hello, how are you?"), and "First eggs, second milk" (expect a numbered list). Results depend on the model; note which model you used.
+3. Persian dictation with Persian off inserts the raw transcript with no LLM call. Turn Persian on and check the model keeps the meaning.
+
+### Writing style by app category (#7)
+1. Settings > General > Writing style: four cards (Personal, Work, Email, Other). Tap one, pick a style, Cancel leaves it unchanged, Save applies it.
+2. Set Email to Formal and Personal to Very casual. Dictate "hey are we still on for lunch tomorrow" in Gmail (expect capital and a final period) and in WhatsApp or Telegram (expect lowercase, no period). Style works without AI Cleanup (capitals and punctuation only) and also adjusts wording when it is on.
+3. Dictate Persian in both: punctuation follows the style (no casing in Persian script).
+4. Add an app: "+ Add app" > "Use last dictated app" after a dictation, and check the app now appears as a chip and takes that category's style. Remove it with the x.
+
+### Local history (#11)
+1. Settings > General > History is off. Dictate once: nothing is saved. Turn it on, dictate twice: both appear newest first with a total word count.
+2. Copy puts the text on the clipboard, the bin removes one entry, Clear all empties the list. Force-stop and reopen: entries persist until cleared. Check nothing appears for dictations made while it was off.
+
+### Quiet speech (#12)
+1. Settings > General > Quiet speech: Input gain 100% and Speech sensitivity 50% match the old behaviour.
+2. Speak softly from arm's length. With defaults Dewtype may report "No speech detected"; raise sensitivity to 80% and gain to 200% and retry. The bubble's wave should react more strongly.
+3. Check that loud speech does not distort at 400% gain (clipping can lower accuracy); also test Auto-stop on silence still ends the recording after about 2 s of quiet.
+
+### Export and import (#13)
+1. Settings > General > Export and import. Export with the switch off, open the file in a viewer: it must contain words, snippets, profiles and settings but no keys or passwords.
+2. Export with the switch on: the file contains keys, so keep it private. Import it on a second phone (or after clearing app data) and check dictionary, snippets, profiles, keys and settings return, and that Test connection works.
+3. Try importing a random file (a photo or text file): a clear error appears and nothing changes.
+
+### F-Droid readiness (#15)
+No phone test needed. After the next release, check that the release APK still installs and starts (the build now omits the dependency-info block).
+
+### Languages screen (#27)
+1. Settings > General > Languages opens a multi-select list with search. Nothing changes until Save.
+2. Choose only Persian and dictate Persian: the server gets the language hint. Choose English and Persian and dictate in each: the server auto-detects. Choose nothing: auto-detect.
+3. Your earlier single language choice carries over after updating.
+
+### Check and X buttons, and switching profiles in Hold to talk (#28, #29)
+Both are off or hidden by default and have only been checked with unit tests.
+1. Settings > General > Check and cancel buttons: turn on. In tap mode, tap the droplet to record: two round buttons appear beside it. The check stops and inserts; the X stops and discards without sending anything. They must stay on screen near the right edge and stop showing when recording ends.
+2. With Hold to talk on, the buttons never appear.
+3. With two or more profiles, the bubble notification has a "Switch profile" action; with Hold to talk on, tap it and a toast names the new profile. The Quick Settings tile also cycles profiles while the bubble runs.
+
+### Repetition and stray-language filter
+1. Settings > Filter bad transcripts is on by default. In Settings > General > Languages pick the languages you actually speak (fewer is better: one language is sent to the server as a hint, two or more means the server auto-detects).
+2. Dictate a short clip in Persian, then in English, then mumble or trail off into silence at the end. The result should not contain endless repeats ("that that that ...", looping syllables) or words in an unrelated script.
+3. Say "very very good" and "no no no": short repeats are kept.
+4. Turn the switch off and repeat the mumble test: if the server loops, the raw loop now appears (compare in Last Dictation (Debug)).
+5. Server side (not in the app): use a single language per profile when possible, a larger Whisper model, and a server that supports temperature fallback.

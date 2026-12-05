@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Dewtype" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0F0F11</item>
+    </style>
+</resources>

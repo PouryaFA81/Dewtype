@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Dewtype — Dictate anywhere. Your server, your words.</title>
+<meta name="description" content="Dewtype is a free Android dictation app: tap a floating droplet, speak, and text appears in any app. Audio goes only to the speech-to-text server you host.">
+<link rel="canonical" href="https://pouryafa81.github.io/Dewtype/">
+<meta name="theme-color" content="#f4f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0f10" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dewtype">
+<meta property="og:title" content="Dewtype — Dictate anywhere. Your server, your words.">
+<meta property="og:description" content="A floating droplet for Android voice dictation. Audio goes only to the speech-to-text server you host. English and Persian.">
+<meta property="og:url" content="https://pouryafa81.github.io/Dewtype/">
+<meta property="og:image" content="https://pouryafa81.github.io/Dewtype/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Dewtype droplet bubble with a waveform on an aqua background">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dewtype — Dictate anywhere. Your server, your words.">
+<meta name="twitter:description" content="A floating droplet for Android voice dictation. Audio goes only to the speech-to-text server you host.">
+<meta name="twitter:image" content="https://pouryafa81.github.io/Dewtype/assets/og.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css?v=3">
+<script src="assets/flag.js"></script>
+<script defer src="assets/app.js?v=3"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="dg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#d9fbf3"/><stop offset=".55" stop-color="#8fe6d3"/><stop offset="1" stop-color="#46bfa9"/></linearGradient>
+    <symbol id="drop" viewBox="0 0 64 64">
+      <path d="M32 3C45 3 54 16 55 32c1 15-8 29-22 29C19 61 9 50 10 34 11 17 20 3 32 3Z" fill="url(#dg)"/>
+      <ellipse cx="22" cy="18" rx="4.2" ry="6" transform="rotate(28 22 18)" fill="#fff" opacity=".45"/>
+      <g fill="#fff" class="bars">
+        <rect x="15.5" y="29" width="3.6" height="7" rx="1.8"/><rect x="21.5" y="25" width="3.6" height="15" rx="1.8"/><rect x="27.5" y="20" width="3.6" height="25" rx="1.8"/><rect x="33.5" y="23" width="3.6" height="19" rx="1.8"/><rect x="39.5" y="26" width="3.6" height="13" rx="1.8"/><rect x="45.5" y="30" width="3.6" height="5" rx="1.8"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Dewtype home"><img src="favicon.svg" width="30" height="30" alt=""><span>Dewtype</span></a>
+    <nav class="nav-links" id="navlinks" aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#persian">Persian</a>
+      <a href="#contribute">Contribute</a>
+      <a href="#faq">FAQ</a>
+      <a href="#download">Download</a>
+    </nav>
+    <a class="btn btn-ghost nav-gh" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">GitHub</a>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navlinks"><span></span><span></span></button>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="aura" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="pill reveal"><span class="dot"></span> Open source · <span data-version>v0.4.0</span> for Android 8+</p>
+      <h1 class="reveal d1">Dictate anywhere.<br><em>Your server, your words.</em></h1>
+      <p class="lead reveal d2">Tap a floating droplet, speak, and the text appears in whatever app you are typing in. Your audio goes only to the speech-to-text server <strong>you</strong> run. No cloud, no accounts, no tracking.</p>
+      <div class="cta reveal d3">
+        <a class="btn btn-primary" href="#download">Get Dewtype</a>
+        <a class="btn btn-ghost" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a>
+      </div>
+      <ul class="chips reveal d4" aria-label="Highlights">
+        <li>Works in any app</li><li>Self-hosted STT</li><li>English + Persian</li><li>No analytics</li>
+      </ul>
+    </div>
+
+    <div class="hero-visual reveal d2" aria-hidden="true">
+      <div class="phone phone-hero">
+        <div class="phone-screen scene" id="scene" data-state="idle">
+          <div class="scene-top"><span class="avatar"></span><span class="scene-title">Notes</span><span class="scene-more"></span></div>
+          <div class="scene-body">
+            <div class="msg msg-a">Where are we meeting later?</div>
+            <div class="msg msg-b">Let me dictate a reply…</div>
+          </div>
+          <div class="scene-input" id="sceneInput" dir="auto"><span id="typed"></span><i class="caret"></i></div>
+          <div class="scene-kb"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="wide"></span></div>
+          <div class="float-bubble" id="bubble">
+            <span class="ring"></span><span class="ring r2"></span>
+            <svg viewBox="0 0 64 64" width="64" height="64"><use href="#drop"/></svg>
+            <span class="tick"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-caption" id="caption">Tap the droplet</div>
+    </div>
+  </div>
+  <a class="scroll-hint" href="#how" aria-label="Scroll to how it works"><span></span></a>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">How it works</p>
+      <h2>Tap or hold. Speak. Done.</h2>
+      <p class="sub">Dewtype is not a keyboard. Keep the keyboard you already like. The droplet floats above it.</p>
+    </header>
+
+    <ol class="steps">
+      <li class="card reveal"><span class="num">1</span><h3>Tap the droplet</h3><p>Open a text field so the keyboard comes up; the droplet appears. Tap or hold it to start recording.</p></li>
+      <li class="card reveal d1"><span class="num">2</span><h3>Speak naturally</h3><p>The bubble shows a live waveform while you talk. Pauses are fine. Stop and the audio is sent to your server.</p></li>
+      <li class="card reveal d2"><span class="num">3</span><h3>Text appears</h3><p>The transcript is inserted at the cursor, with clean punctuation if you turned on LLM cleanup.</p></li>
+    </ol>
+
+    <div class="pipeline reveal" aria-label="Dictation pipeline">
+      <div class="pipe-step"><b>Record</b><small>16 kHz mono audio</small></div>
+      <span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="pipe-step"><b>Silence guard</b><small>VAD trims and checks for speech</small></div>
+      <span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="pipe-step"><b>Speech-to-text</b><small>your OpenAI-compatible server</small></div>
+      <span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="pipe-step opt"><b>Cleanup</b><small>optional, your LLM</small></div>
+      <span class="pipe-arrow" aria-hidden="true"></span>
+      <div class="pipe-step"><b>Insert</b><small>Accessibility, paste fallback</small></div>
+    </div>
+
+    <div class="states reveal">
+      <div class="states-copy">
+        <h3>A bubble that tells you what is happening</h3>
+        <p>The droplet follows your dictation: calm when idle, a live waveform with a soft glow while you speak, a dimmed waveform while the server works, then a check when text is inserted or a cross when something went wrong. Haptics follow along.</p>
+      </div>
+      <div class="state-grid">
+        <figure><picture><source srcset="assets/img/bubble-idle-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/img/bubble-idle-light.webp" width="170" height="200" loading="lazy" alt="Droplet bubble, idle"></picture><figcaption>Idle</figcaption></figure>
+        <figure><picture><source srcset="assets/img/bubble-recording-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/img/bubble-recording-light.webp" width="170" height="200" loading="lazy" alt="Droplet bubble, recording"></picture><figcaption>Recording</figcaption></figure>
+        <figure><picture><source srcset="assets/img/bubble-speaking-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/img/bubble-speaking-light.webp" width="170" height="200" loading="lazy" alt="Droplet bubble with a glow while you speak"></picture><figcaption>Speaking</figcaption></figure>
+        <figure><picture><source srcset="assets/img/bubble-processing-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/img/bubble-processing-light.webp" width="170" height="200" loading="lazy" alt="Droplet bubble, processing"></picture><figcaption>Processing</figcaption></figure>
+        <figure><picture><source srcset="assets/img/bubble-done-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/img/bubble-done-light.webp" width="170" height="200" loading="lazy" alt="Droplet bubble with a check mark"></picture><figcaption>Inserted</figcaption></figure>
+        <figure><picture><source srcset="assets/img/bubble-error-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/img/bubble-error-light.webp" width="170" height="200" loading="lazy" alt="Droplet bubble with a cross"></picture><figcaption>Error</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section tint" id="features">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">What it does</p>
+      <h2>Small app, complete workflow</h2>
+      <p class="sub">Everything below is in <span data-version>v0.4.0</span> today.</p>
+    </header>
+    <div class="grid">
+      <article class="card feat reveal"><div class="ico">◐</div><h3>Floating bubble</h3><p>An overlay over other apps, with no custom keyboard. It shows when the keyboard is open and hides when it is not.</p></article>
+      <article class="card feat reveal d1"><div class="ico">◎</div><h3>Bubble appearance</h3><p>Size and idle-opacity sliders, a switch to shrink the droplet to a dot when idle, and a live preview. Calm motion is respected.</p></article>
+      <article class="card feat reveal d2"><div class="ico">●</div><h3>Hold to talk</h3><p>Hold the droplet to record and release to insert. A tap still toggles recording, so you can use either mode.</p></article>
+      <article class="card feat reveal"><div class="ico">⌨</div><h3>Insert into any field</h3><p>Accessibility Service inserts text with cursor handling, and falls back to a verified paste for fields that refuse it.</p></article>
+      <article class="card feat reveal d1"><div class="ico">⇄</div><h3>Connection profiles</h3><p>Save several servers and switch from Settings, a long-press on the bubble, or the Quick Settings tile.</p></article>
+      <article class="card feat reveal d2"><div class="ico">✦</div><h3>Optional LLM cleanup</h3><p>Remove filler words and fix punctuation through a chat endpoint such as Ollama. Falls back to the raw transcript on error or after 3 seconds.</p></article>
+      <article class="card feat reveal"><div class="ico">◌</div><h3>Silence guard</h3><p>Recordings without enough speech are never sent, so silence is not turned into invented words.</p></article>
+      <article class="card feat reveal d1"><div class="ico">Aa</div><h3>Dictionary and snippets</h3><p>Each has its own screen, with search, empty states and quick add dialogs. Teach it names, or say a trigger phrase to insert saved text.</p></article>
+      <article class="card feat reveal d2"><div class="ico">文</div><h3>English and Persian</h3><p>Auto-detect, English or Persian, with right-to-left text, Persian letters and ZWNJ handled.</p></article>
+      <article class="card feat reveal"><div class="ico">✎</div><h3>Command mode</h3><p>Select text, then speak an instruction. With a cleanup endpoint, your selection is rewritten.</p></article>
+      <article class="card feat reveal d1"><div class="ico">▤</div><h3>Quick Settings tile</h3><p>A second way to start dictation or change the active profile, right from the shade.</p></article>
+      <article class="card feat reveal d2"><div class="ico">⚙</div><h3>Grouped Settings</h3><p>Profiles first — each with its languages, model, cleanup and an on/off switch — then General and Privacy. A short tip after setup: focus a field, tap the droplet, speak.</p></article>
+      <article class="card feat reveal"><div class="ico">⚿</div><h3>Flexible auth</h3><p>No auth, bearer key, HTTP Basic, or a custom header. Secrets live in encrypted storage and exports leave them out.</p></article>
+      <article class="card feat reveal d1"><div class="ico">⌁</div><h3>Test connection</h3><p>Check each profile and get latency and a plain-language reason when something is wrong.</p></article>
+      <article class="card feat reveal d2"><div class="ico">☾</div><h3>Light and dark</h3><p>Follows your system theme, with smooth glass surfaces and springy motion.</p></article>
+      <article class="card feat reveal"><div class="ico">⛨</div><h3>Sensitive-field protection</h3><p>The droplet hides, and Dewtype never records, inserts or reads text in password, card, PIN and one-time-code fields.</p></article>
+      <article class="card feat reveal d1"><div class="ico">⏱</div><h3>Session limit</h3><p>A warning a minute before the limit (5:00 by default, adjustable), then it stops and still transcribes what you recorded.</p></article>
+      <article class="card feat reveal d2"><div class="ico">✧</div><h3>Cleanup rules</h3><p>Self-correction, spoken punctuation and numbered lists with your LLM, switched on per language. Persian is off by default.</p></article>
+      <article class="card feat reveal"><div class="ico">Tt</div><h3>Writing styles</h3><p>Formal, casual, very casual or excited for Personal, Work, Email and Other apps, with previews in English and Persian.</p></article>
+      <article class="card feat reveal d1"><div class="ico">☰</div><h3>Local history</h3><p>Optional and off by default. A list of what you dictated with a word count, kept only on your phone and clearable.</p></article>
+      <article class="card feat reveal d2"><div class="ico">◔</div><h3>Quiet speech</h3><p>Input gain and speech sensitivity sliders, so soft voices are not cut off.</p></article>
+      <article class="card feat reveal"><div class="ico">⇅</div><h3>Export and import</h3><p>Move your dictionary, snippets, profiles and settings as a JSON file. Keys and passwords are left out unless you choose to include them.</p></article>
+      <article class="card feat reveal d1"><div class="ico">◍</div><h3>Per-profile languages</h3><p>Pick languages on each profile from a searchable list. Turn two profiles on to auto-detect and route cleanup to the matching one, or turn one off to lock that language.</p></article>
+      <article class="card feat reveal"><div class="ico">⟳</div><h3>Filter bad transcripts</h3><p>Collapses runaway repeats and drops words in a script outside your selected languages. On by default, and used when auto-routing between profiles.</p></article>
+      <article class="card feat reveal d2"><div class="ico">✓</div><h3>Check and cancel buttons</h3><p>Optional round buttons while recording in tap mode: insert or discard. A notification action switches profiles when Hold to talk is on.</p></article>
+    </div>
+
+    <div class="showcase-lead reveal">
+      <h3>Set up in a minute, then make it yours</h3>
+      <p>First-run onboarding walks you through the permissions Dewtype needs: the bubble overlay, Accessibility text insertion, the microphone, and an optional battery exemption. Each one comes with a plain explanation, plus help for the Android 13+ “restricted settings” prompt on sideloaded apps.</p>
+      <p>Then add a server profile, press <b>Test connection</b>, and you are dictating. After setup, a short tip shows the three steps. Settings open on Profiles, then General and Privacy.</p>
+    </div>
+
+    <div class="shots">
+      <figure class="shot reveal">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/onboarding.avif">
+          <source type="image/webp" srcset="assets/img/onboarding.webp">
+          <img src="assets/img/onboarding.jpg" width="540" height="1152" loading="lazy" alt="Dewtype first-run setup listing overlay, accessibility, microphone and battery permissions">
+        </picture></div>
+        <figcaption><b>First-run setup</b>Permissions, explained in order</figcaption>
+      </figure>
+      <figure class="shot reveal d1">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/tip-dark.avif" media="(prefers-color-scheme: dark)">
+          <source type="image/webp" srcset="assets/img/tip-dark.webp" media="(prefers-color-scheme: dark)">
+          <source type="image/avif" srcset="assets/img/tip-light.avif">
+          <source type="image/webp" srcset="assets/img/tip-light.webp">
+          <img src="assets/img/tip-light.jpg" width="540" height="1171" loading="lazy" alt="You're all set tip: focus a field, tap the droplet, then speak">
+        </picture></div>
+        <figcaption><b>A short tip</b>How to start dictating, once, after setup</figcaption>
+      </figure>
+      <figure class="shot reveal d2">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/settings.avif">
+          <source type="image/webp" srcset="assets/img/settings.webp">
+          <img src="assets/img/settings.jpg" width="540" height="1171" loading="lazy" alt="Dewtype Settings with two profiles, English and Persian, and an Auto language banner">
+        </picture></div>
+        <figcaption><b>Profiles first</b>Languages, model, cleanup and on/off on each card</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/appearance-dark.avif" media="(prefers-color-scheme: dark)">
+          <source type="image/webp" srcset="assets/img/appearance-dark.webp" media="(prefers-color-scheme: dark)">
+          <source type="image/avif" srcset="assets/img/appearance-light.avif">
+          <source type="image/webp" srcset="assets/img/appearance-light.webp">
+          <img src="assets/img/appearance-light.jpg" width="540" height="1171" loading="lazy" alt="Bubble appearance screen with size and opacity sliders, a shrink-to-dot switch, and a live preview of the droplet">
+        </picture></div>
+        <figcaption><b>Bubble appearance</b>Size, opacity and shrink-to-dot</figcaption>
+      </figure>
+      <figure class="shot reveal d1">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/dictionary-dark.avif" media="(prefers-color-scheme: dark)">
+          <source type="image/webp" srcset="assets/img/dictionary-dark.webp" media="(prefers-color-scheme: dark)">
+          <source type="image/avif" srcset="assets/img/dictionary-light.avif">
+          <source type="image/webp" srcset="assets/img/dictionary-light.webp">
+          <img src="assets/img/dictionary-light.jpg" width="540" height="1171" loading="lazy" alt="Dictionary screen with a search field and a list of words such as Dewtype, Kubernetes and Whisper">
+        </picture></div>
+        <figcaption><b>Dictionary</b>Names and jargon, on their own screen</figcaption>
+      </figure>
+      <figure class="shot reveal d2">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/snippets-dark.avif" media="(prefers-color-scheme: dark)">
+          <source type="image/webp" srcset="assets/img/snippets-dark.webp" media="(prefers-color-scheme: dark)">
+          <source type="image/avif" srcset="assets/img/snippets-light.avif">
+          <source type="image/webp" srcset="assets/img/snippets-light.webp">
+          <img src="assets/img/snippets-light.jpg" width="540" height="1171" loading="lazy" alt="Snippets screen with search and saved phrases such as my email and sign off">
+        </picture></div>
+        <figcaption><b>Snippets</b>Say a short trigger, insert the rest</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="privacy">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Privacy and self-hosting</p>
+      <h2>Stored on your servers. Not ours.</h2>
+      <p class="sub">There is no Dewtype cloud. There is nothing to sign up for.</p>
+    </header>
+
+    <div class="route reveal" aria-label="Where your audio goes">
+      <div class="node"><b>Your phone</b><small>records and inserts</small></div>
+      <span class="wire" aria-hidden="true"><i></i></span>
+      <div class="node strong"><b>Your STT server</b><small>and optional LLM, at the URLs you set</small></div>
+      <span class="wire dim" aria-hidden="true"><i></i></span>
+      <div class="node ghost"><b>Anyone else</b><small>never</small></div>
+    </div>
+
+    <div class="two">
+      <div class="card reveal">
+        <h3>What stays private</h3>
+        <ul class="ticks">
+          <li>Audio and transcripts go only to the server URLs you configure.</li>
+          <li>No analytics, telemetry, crash reporters or Google Play services.</li>
+          <li>The Accessibility Service only inserts text into the focused field and reads the current selection for command mode. It does not read, store or send other screen content.</li>
+          <li>API keys and passwords are kept in EncryptedSharedPreferences. Profile exports omit secrets.</li>
+          <li>Plain <code>http://</code> is allowed only for private targets: localhost, local network ranges, Tailscale and <code>.local</code> names. Everything else needs HTTPS.</li>
+        </ul>
+      </div>
+      <div class="card reveal d1">
+        <h3>Compatible servers</h3>
+        <p class="muted">Dewtype does not bundle a speech model. Point it at a server you control that speaks these OpenAI-compatible APIs:</p>
+        <ul class="srv">
+          <li><b>Speech-to-text</b><span><code>POST /v1/audio/transcriptions</code> — for example <b>Speaches</b> (faster-whisper). Default model name <code>whisper-large-v3-turbo</code>, configurable.</span></li>
+          <li><b>Cleanup (optional)</b><span><code>POST /v1/chat/completions</code> — for example <b>Ollama</b>, or any OpenAI-compatible chat endpoint.</span></li>
+          <li><b>Reach it via</b><span>Tailscale or other private network (HTTP), local network (HTTP), or a public HTTPS domain, optionally behind a login-protected reverse proxy.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section tint" id="persian">
+  <div class="wrap two persian-grid">
+    <div class="reveal">
+      <p class="eyebrow">English and Persian</p>
+      <h2>Built for right-to-left too</h2>
+      <p class="sub left">Persian is a first-class language, not an afterthought. Choose <b>Auto</b>, <b>English</b> or <b>Persian</b> in Settings.</p>
+      <ul class="ticks">
+        <li>Right-to-left text stays right-to-left.</li>
+        <li>Persian letters ی and ک are kept, not swapped for Arabic forms.</li>
+        <li>Half-spaces (ZWNJ) are handled in words like <span dir="rtl" lang="fa">می‌خواهم</span>.</li>
+      </ul>
+    </div>
+    <div class="fa-card reveal d1" aria-hidden="true">
+      <div class="fa-row"><span class="tagc">EN</span><p>Let's meet at the café at six.</p></div>
+      <div class="fa-row rtl"><span class="tagc">FA</span><p dir="rtl" lang="fa">ساعت شش در کافه می‌بینمت.</p></div>
+      <div class="fa-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="roadmap">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Roadmap</p>
+      <h2>Planned next</h2>
+      <p class="sub">Open issues, not in <span data-version>v0.4.0</span>. They may change.</p>
+    </header>
+    <ul class="road">
+      <li class="reveal d1"><span class="badge">Planned</span><span>Blur effect for the bubble and sheets <a href="https://github.com/PouryaFA81/Dewtype/issues/14" rel="noopener">#14</a></span></li>
+      <li class="reveal d2"><span class="badge">Planned</span><span>A release on F-Droid or IzzyOnDroid (store metadata is ready, not yet submitted) <a href="https://github.com/PouryaFA81/Dewtype/issues/15" rel="noopener">#15</a></span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section tint" id="contribute">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Open source</p>
+      <h2>Built in the open. Help shape it.</h2>
+      <p class="sub">Dewtype is MIT licensed. Issues, pull requests and reviews are welcome.</p>
+    </header>
+    <div class="two">
+      <div class="card reveal">
+        <h3>MIT license</h3>
+        <p class="muted">Use, change and share the app under the MIT license. The record, VAD, speech-to-text, cleanup and insert pipeline is inspired by <a href="https://github.com/cjpais/Handy" rel="noopener">Handy</a> by CJ Pais (also MIT). Dewtype is independent and not affiliated with Handy.</p>
+        <div class="contrib-actions">
+          <a class="btn btn-ghost" href="https://github.com/PouryaFA81/Dewtype/blob/main/LICENSE" rel="noopener">Read the license</a>
+          <a class="btn btn-ghost" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">View source</a>
+        </div>
+      </div>
+      <div class="card reveal d1">
+        <h3>How to contribute</h3>
+        <p class="muted">The <a href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">contributor guide</a> covers building, tests and pull requests. CI must pass before a change is squash-merged. Looking for a first task? Start with a <a href="https://github.com/PouryaFA81/Dewtype/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" rel="noopener">good first issue</a>.</p>
+        <div class="contrib-actions">
+          <a class="btn btn-primary" href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">Contributor guide</a>
+          <a class="btn btn-ghost" href="https://github.com/PouryaFA81/Dewtype/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" rel="noopener">Good first issues</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section tint" id="faq">
+  <div class="wrap narrow">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Questions</p>
+      <h2>Short answers</h2>
+    </header>
+    <div class="faq reveal">
+      <details><summary>Is Dewtype free?</summary><div><p>Yes. Dewtype costs nothing, has no accounts and no ads. The only thing you provide is the server it talks to.</p></div></details>
+      <details><summary>Is it open source?</summary><div><p>Yes. Dewtype is released under the <a href="https://github.com/PouryaFA81/Dewtype/blob/main/LICENSE" rel="noopener">MIT license</a>. The source is at <a href="https://github.com/PouryaFA81/Dewtype" rel="noopener">PouryaFA81/Dewtype</a>. See the <a href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">contributor guide</a> if you want to help, or pick a <a href="https://github.com/PouryaFA81/Dewtype/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22" rel="noopener">good first issue</a>.</p></div></details>
+      <details><summary>Which servers work?</summary><div><p>Any server that offers OpenAI-compatible endpoints: <code>/v1/audio/transcriptions</code> for speech-to-text, such as Speaches with faster-whisper, and optionally <code>/v1/chat/completions</code> for cleanup, such as Ollama. Whisper large-v3-turbo is the suggested model.</p></div></details>
+      <details><summary>Why does it need the Accessibility permission?</summary><div><p>Android has no other way for an overlay app to put text into another app's field. Dewtype uses the permission only to find the focused text field and insert your dictation, and to read the current selection for command mode. It does not read, store or send other screen content.</p></div></details>
+      <details><summary>Does my audio leave my network?</summary><div><p>Only to the URLs you set. If your server is on your home network or behind Tailscale, audio stays there. If you choose a public HTTPS address, it travels to that address, and nowhere else. Dewtype itself has no servers, analytics or telemetry.</p></div></details>
+      <details><summary>Does it run speech recognition on the phone?</summary><div><p>No. There is no on-device model. That keeps the app small and lets you use a strong model on your own hardware.</p></div></details>
+      <details><summary>Can I install it from Google Play or F-Droid?</summary><div><p>Not yet. For now, download the APK from the <a href="https://github.com/PouryaFA81/Dewtype/releases/latest" rel="noopener">latest GitHub Release</a>. An F-Droid or IzzyOnDroid listing is <a href="https://github.com/PouryaFA81/Dewtype/issues/15" rel="noopener">planned</a>. Android 13 and newer may ask you to allow restricted settings for sideloaded apps; the in-app setup explains how.</p></div></details>
+      <details><summary>Is it affiliated with Handy?</summary><div><p>No. Dewtype is independent. Its record, VAD, speech-to-text, cleanup and insert pipeline is inspired by <a href="https://github.com/cjpais/Handy" rel="noopener">Handy</a> by CJ Pais (MIT license).</p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="section download" id="download">
+  <div class="wrap">
+    <div class="dl-card reveal">
+      <svg class="dl-drop" viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><use href="#drop"/></svg>
+      <h2>Get Dewtype</h2>
+      <p class="sub"><span data-version>v0.4.0</span> for Android 8.0 and newer. Install the signed APK from the latest GitHub Release.</p>
+      <div class="cta center">
+        <a class="btn btn-primary btn-lg" href="https://github.com/PouryaFA81/Dewtype/releases/latest" rel="noopener">Download <span data-version>v0.4.0</span></a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">View source</a>
+      </div>
+      <ul class="dl-notes">
+        <li><span class="badge ok">Available</span> APK via GitHub Releases</li>
+        <li><span class="badge">Not yet</span> Google Play or F-Droid</li>
+        <li><span class="badge">Needs</span> a speech-to-text server you run</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-in">
+    <div class="foot-brand"><img src="favicon.svg" width="26" height="26" alt=""><b>Dewtype</b></div>
+    <p>Dewtype is an independent project inspired by <a href="https://github.com/cjpais/Handy" rel="noopener">Handy</a> by CJ Pais (MIT). It is not affiliated with Handy.</p>
+    <p><a href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a> · <a href="https://github.com/PouryaFA81/Dewtype/releases/latest" rel="noopener">Releases</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/LICENSE" rel="noopener">MIT License</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">Contribute</a> · <a href="https://github.com/PouryaFA81/Dewtype/issues" rel="noopener">Issues</a></p>
+  </div>
+</footer>
+</body>
+</html>

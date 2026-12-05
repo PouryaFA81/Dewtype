@@ -1,0 +1,1 @@
+New in 0.3.0: protection for password and code fields, session limit, cleanup rules, writing styles by app category, local history, quiet speech controls, export and import, and F-Droid metadata.

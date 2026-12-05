@@ -1,0 +1,23 @@
+name: Bug report
+description: Something is not working
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened?, description: What did you expect instead?}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Dewtype version}
+  - type: input
+    id: device
+    attributes: {label: Android version and device (optional)}
+  - type: textarea
+    id: server
+    attributes: {label: STT server and model (no URLs or keys), placeholder: "e.g. Speaches with large-v3-turbo"}
+  - type: markdown
+    attributes: {value: "Please do not paste server URLs, API keys or other private data."}

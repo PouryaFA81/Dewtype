@@ -1,0 +1,18 @@
+Dewtype is a floating droplet you tap (or hold) to dictate into any text field in any app. Your audio goes only to the speech-to-text server <b>you</b> run, such as Whisper behind an OpenAI-compatible API. There is no Dewtype cloud, no account, no analytics and no tracking.
+
+<b>Features</b>
+• Floating bubble with tap-to-toggle or hold-to-talk, adjustable size, opacity and shrink-to-dot
+• Inserts text through an accessibility service; never reads other screen content
+• Skips password, card, PIN and one-time-code fields
+• Server profiles for Tailscale or private HTTP, local network, or public HTTPS; bearer, Basic or custom header auth
+• Optional AI cleanup through your own LLM: fillers, self-correction, spoken punctuation, numbered lists
+• Writing styles for Personal, Work, Email and Other apps
+• Custom dictionary and snippets
+• English and Persian, with right-to-left and ZWNJ handling
+• Session limit with warning, input gain and speech sensitivity for quiet voices
+• Optional local history, and export or import as a JSON file (secrets excluded unless you choose)
+• System light and dark themes
+
+<b>You need</b> a reachable speech-to-text server. Dewtype does not include one.
+
+Dewtype is MIT licensed and independent of, but inspired by, the Handy dictation app.
