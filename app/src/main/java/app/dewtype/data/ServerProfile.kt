@@ -10,6 +10,15 @@ enum class ProfilePreset(val label: String, val urlPlaceholder: String) {
     PUBLIC_HTTPS("Public domain (HTTPS)", "https://stt.example.com")
 }
 
+/** Where a profile's speech-to-text runs. */
+@Serializable
+enum class SpeechEngine(val label: String) {
+    /** tinyasr with a downloaded language pack. The default for new profiles. */
+    ON_DEVICE("On this phone"),
+    /** An OpenAI-compatible server the user runs. Profiles saved before 0.5.0 have no engine field and load as this. */
+    SERVER("Own server")
+}
+
 @Serializable
 enum class AuthType(val label: String) {
     NONE("None"),
@@ -41,12 +50,26 @@ data class ServerProfile(
     val languages: List<String> = emptyList(),
     /** Disabled profiles are skipped by auto-detect and by the profile switcher. */
     val enabled: Boolean = true,
+    /** Missing in profiles saved before 0.5.0, which were all server profiles, so the default keeps them working. */
+    val engine: SpeechEngine = SpeechEngine.SERVER,
+    /** For [SpeechEngine.ON_DEVICE]: the tinyasr pack id (see ModelPacks). */
+    val packId: String = "",
 ) {
+    val isOnDevice: Boolean get() = engine == SpeechEngine.ON_DEVICE
     val languageCodes: Set<String> get() = Languages.sanitize(languages)
     /** Language sent to the speech server, or null to auto-detect. */
     val languageHint: String? get() = Languages.sttCode(languageCodes)
 
     companion object {
+        /** A profile that transcribes on the phone with [packId], for [languages] (empty: all of the pack's). */
+        fun onDevice(packId: String, languages: List<String> = emptyList(), name: String = "On this phone") = ServerProfile(
+            name = name,
+            engine = SpeechEngine.ON_DEVICE,
+            packId = packId,
+            languages = languages,
+            authType = AuthType.NONE,
+        )
+
         fun fromPreset(preset: ProfilePreset, name: String? = null): ServerProfile {
             return when (preset) {
                 ProfilePreset.TAILSCALE_HTTP -> ServerProfile(

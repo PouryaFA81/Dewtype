@@ -19,6 +19,17 @@ object Languages {
         DictationLanguage("zh", "Chinese", "中文"),
         DictationLanguage("ja", "Japanese", "日本語"),
         DictationLanguage("ko", "Korean", "한국어"),
+        DictationLanguage("uk", "Ukrainian", "Українська"),
+        DictationLanguage("pl", "Polish", "Polski"),
+        DictationLanguage("cs", "Czech", "Čeština"),
+        DictationLanguage("sk", "Slovak", "Slovenčina"),
+        DictationLanguage("az", "Azerbaijani", "Azərbaycanca"),
+        DictationLanguage("uz", "Uzbek", "Oʻzbekcha"),
+        DictationLanguage("id", "Indonesian", "Bahasa Indonesia"),
+        DictationLanguage("ms", "Malay", "Bahasa Melayu"),
+        DictationLanguage("mr", "Marathi", "मराठी"),
+        DictationLanguage("ur", "Urdu", "اردو"),
+        DictationLanguage("km", "Khmer", "ខ្មែរ"),
     )
 
     private val codes = all.map { it.code }.toSet()
@@ -45,10 +56,10 @@ object Languages {
         else -> "${selected.size} languages"
     }
 
-    fun filter(query: String): List<DictationLanguage> {
+    fun filter(query: String, options: List<DictationLanguage> = all): List<DictationLanguage> {
         val q = query.trim()
-        if (q.isEmpty()) return all
-        return all.filter { it.name.contains(q, true) || it.native.contains(q, true) || it.code.equals(q, true) }
+        if (q.isEmpty()) return options
+        return options.filter { it.name.contains(q, true) || it.native.contains(q, true) || it.code.equals(q, true) }
     }
 
     fun find(code: String): DictationLanguage? = all.firstOrNull { it.code == code }
@@ -103,5 +114,11 @@ object Languages {
         "greek" to "el",
         "hebrew" to "he",
         "urdu" to "ur",
+        "azerbaijani" to "az",
+        "uzbek" to "uz",
+        "indonesian" to "id",
+        "malay" to "ms",
+        "marathi" to "mr",
+        "khmer" to "km",
     )
 }

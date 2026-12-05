@@ -113,8 +113,11 @@ fun ProfileCard(
                     }
                     LanguageChips(profile.languageCodes)
                     val cleanup = if (profile.cleanupEnabled) "Cleanup on" else "Cleanup off"
+                    val engineLabel = if (profile.isOnDevice) {
+                        "On this phone" + (app.dewtype.engine.ModelPacks.find(profile.packId)?.let { " · ${it.id}" } ?: " · no pack yet")
+                    } else profile.sttModel.ifBlank { "No model" }
                     Text(
-                        "${profile.sttModel.ifBlank { "No model" }} · $cleanup",
+                        "$engineLabel · $cleanup",
                         style = MaterialTheme.typography.bodySmall,
                         color = Hd.colors.textSecondary
                     )
@@ -167,22 +170,15 @@ fun StatusPill(text: String, accent: Boolean = true) {
 /** Static Settings-home preview for screenshots: two profiles, the first expanded or not. */
 @Composable
 fun SettingsProfilesPreview(expandedFirst: Boolean = false) {
-    val english = ServerProfile(
-        id = "en",
-        name = "English",
-        baseUrl = "http://100.x.y.z:8010",
-        sttModel = "whisper-large-v3-turbo",
-        cleanupEnabled = true,
-        languages = listOf("en"),
-        enabled = true
-    )
+    val english = ServerProfile.onDevice(packId = "en-es-it-pt", languages = listOf("en", "es"), name = "English · Spanish")
+        .copy(id = "en")
     val persian = ServerProfile(
         id = "fa",
-        name = "Persian",
+        name = "Home server",
         baseUrl = "http://100.x.y.z:8010",
         sttModel = "whisper-large-v3-turbo",
         cleanupEnabled = false,
-        languages = listOf("fa"),
+        languages = listOf("fr"),
         enabled = true
     )
     val profiles = listOf(english, persian)
@@ -191,7 +187,7 @@ fun SettingsProfilesPreview(expandedFirst: Boolean = false) {
         title = "Dewtype",
         actions = { app.dewtype.ui.components.TextButton(onClick = {}) { Text("Permissions") } }
     ) {
-        SectionTitle("Profiles", "Each profile is one server, with its own languages and cleanup.")
+        SectionTitle("Profiles", "Each profile runs on this phone or on your own server, with its own languages and cleanup.")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             app.dewtype.ui.components.Button(onClick = {}) { Text("New") }
         }
@@ -204,9 +200,9 @@ fun SettingsProfilesPreview(expandedFirst: Boolean = false) {
             onEnabledChange = { _, _ -> },
         ) { profile ->
             if (profile.id == "en") {
-                Text("Server URL", style = MaterialTheme.typography.labelLarge, color = Hd.colors.textSecondary)
-                Text("http://100.x.y.z:8010", style = MaterialTheme.typography.bodyMedium)
-                Text("Languages: English", style = MaterialTheme.typography.bodyMedium)
+                EngineChooser(profile.engine) {}
+                ProfilePackRow(profile.packId, app.dewtype.engine.PackStatus.Installed) {}
+                Text("Languages: English, Spanish", style = MaterialTheme.typography.bodyMedium)
             }
         }
         SectionTitle("General", "The floating droplet, history and your word lists.")

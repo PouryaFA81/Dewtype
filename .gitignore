@@ -5,3 +5,5 @@ local.properties
 .idea/
 *.jks
 *.keystore
+native/tinyasr/target/
+app/.cxx/

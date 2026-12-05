@@ -86,9 +86,13 @@ fun SettingsScreen(
     repository: SettingsRepository,
     onOpenOnboarding: () -> Unit,
     onNavigate: (Route) -> Unit = {},
-    onEditLanguages: (profileId: String) -> Unit = { onNavigate(Route.LANGUAGES) }
+    onEditLanguages: (profileId: String) -> Unit = { onNavigate(Route.LANGUAGES) },
+    /** Opens the language packs screen; with a profile id it picks that profile's pack. */
+    onOpenPacks: (profileId: String?) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val packStatus by ((context.applicationContext as? app.dewtype.DewtypeApp)?.packStore?.status
+        ?: kotlinx.coroutines.flow.MutableStateFlow(emptyMap())).collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val settings by repository.settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
     val bubbleRunning by FloatingBubbleService.isRunning.collectAsStateWithLifecycle()
@@ -198,7 +202,9 @@ fun SettingsScreen(
             llmPrompt = llmPrompt.trim().ifEmpty { AppSettings.DEFAULT_CLEANUP_PROMPT },
             trustUserCa = trustUserCa,
             languages = settings.profiles.firstOrNull { it.id == editingProfileId }?.languages ?: emptyList(),
-            enabled = settings.profiles.firstOrNull { it.id == editingProfileId }?.enabled ?: true
+            enabled = settings.profiles.firstOrNull { it.id == editingProfileId }?.enabled ?: true,
+            engine = settings.profiles.firstOrNull { it.id == editingProfileId }?.engine ?: app.dewtype.data.SpeechEngine.SERVER,
+            packId = settings.profiles.firstOrNull { it.id == editingProfileId }?.packId ?: ""
         )
         val secrets = ProfileSecrets(
             bearerToken = bearerToken.trim(),
@@ -213,11 +219,27 @@ fun SettingsScreen(
     if (showPresetDialog) {
         AlertDialog(
             onDismissRequest = { showPresetDialog = false },
-            title = { Text("New Server Profile") },
+            title = { Text("New profile") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            showPresetDialog = false
+                            val created = ServerProfile.onDevice(packId = "")
+                            scope.launch {
+                                repository.saveProfile(created, ProfileSecrets(), setActive = true)
+                                onOpenPacks(created.id)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text("On this phone", style = MaterialTheme.typography.titleSmall)
+                            Text("Download a language pack. Works offline.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     Text(
-                        "Choose a connection preset:",
+                        "Or your own server:",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     ProfilePreset.entries.forEach { preset ->
@@ -256,7 +278,7 @@ fun SettingsScreen(
             }
         }
     ) {
-            SectionHeader("Profiles", "Each profile is one server, with its own languages and cleanup.")
+            SectionHeader("Profiles", "Each profile runs on this phone or on your own server, with its own languages and cleanup.")
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -287,9 +309,9 @@ fun SettingsScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("No server profiles yet", style = MaterialTheme.typography.titleMedium)
+                        Text("No profiles yet", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Add a Tailscale HTTP, Local Network HTTP, or Public HTTPS profile to start dictating.",
+                            "Download a language pack to dictate on this phone, or add your own server.",
                             style = MaterialTheme.typography.bodySmall
                         )
                         Button(onClick = { showPresetDialog = true }) {
@@ -323,6 +345,13 @@ fun SettingsScreen(
                         }
                     },
                 ) { profile ->
+                val onDevice = profile.isOnDevice
+                EngineChooser(profile.engine) { engine ->
+                    scope.launch { repository.setProfileEngine(profile.id, engine) }
+                }
+                if (onDevice) {
+                    ProfilePackRow(profile.packId, packStatus[profile.packId]) { onOpenPacks(profile.id) }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -353,6 +382,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                if (!onDevice) {
                 OutlinedTextField(
                     value = baseUrl,
                     onValueChange = { baseUrl = it },
@@ -482,6 +512,7 @@ fun SettingsScreen(
                         onCheckedChange = { trustUserCa = it }
                     )
                 }
+                }
 
                 // --- Per-Profile Optional AI Cleanup ---
                 Row(
@@ -559,7 +590,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Button(
-                        enabled = urlValidationError == null && llmUrlValidationError == null,
+                        enabled = (onDevice || urlValidationError == null) && llmUrlValidationError == null,
                         onClick = {
                             val (draftProfile, draftSecrets) = buildDraftProfile()
                             scope.launch {
@@ -571,7 +602,7 @@ fun SettingsScreen(
                         Text("Save Profile")
                     }
 
-                    OutlinedButton(
+                    if (!onDevice) OutlinedButton(
                         enabled = !testingConnection,
                         onClick = {
                             val (draftProfile, draftSecrets) = buildDraftProfile()
@@ -742,6 +773,15 @@ fun SettingsScreen(
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 NavRow(
+                    title = "Language packs",
+                    subtitle = "Download or delete the packs that recognise speech on this phone.",
+                    trailing = packStatus.values.count { it is app.dewtype.engine.PackStatus.Installed }.let { if (it == 0) "None" else "$it" },
+                    onClick = { onOpenPacks(null) }
+                )
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                NavRow(
                     title = "Export and import",
                     subtitle = "Back up or move dictionary, snippets, profiles and settings.",
                     onClick = { onNavigate(Route.BACKUP) }
@@ -821,7 +861,7 @@ fun SettingsScreen(
                 }
             }
 
-            SectionHeader("Privacy", "Dewtype has no cloud account, analytics or tracking. Audio goes only to the server you choose.")
+            SectionHeader("Privacy", "Dewtype has no cloud account, analytics or tracking. On-device profiles keep audio on this phone; own-server profiles send it only to your server.")
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Row(

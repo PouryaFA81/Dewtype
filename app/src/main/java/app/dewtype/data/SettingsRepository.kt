@@ -252,6 +252,49 @@ class SettingsRepository(
         }
     }
 
+    /** Switches a profile between the on-device engine and its own server. */
+    suspend fun setProfileEngine(profileId: String, engine: SpeechEngine) {
+        appContext.dataStore.edit { prefs ->
+            val current = decodeProfiles(prefs[KEY_PROFILES])
+            prefs[KEY_PROFILES] = json.encodeToString(current.map { if (it.id == profileId) it.copy(engine = engine) else it })
+        }
+    }
+
+    /** Picks the pack an on-device profile uses, keeping only the languages that pack has. */
+    suspend fun setProfilePack(profileId: String, packId: String) {
+        val pack = app.dewtype.engine.ModelPacks.find(packId) ?: return
+        appContext.dataStore.edit { prefs ->
+            val current = decodeProfiles(prefs[KEY_PROFILES])
+            prefs[KEY_PROFILES] = json.encodeToString(current.map {
+                if (it.id == profileId) it.copy(engine = SpeechEngine.ON_DEVICE, packId = pack.id, languages = it.languages.filter { c -> c in pack.codes })
+                else it
+            })
+            prefs[KEY_PROFILE_LANGS_MIGRATED] = true
+        }
+    }
+
+    /**
+     * First run: one enabled on-device profile per pack in [plan], serving the languages chosen for it.
+     * With two or more packs, auto-detect routes each dictation between them. Returns the new profiles.
+     */
+    suspend fun addOnDeviceProfiles(plan: List<Pair<app.dewtype.engine.ModelPack, Set<String>>>): List<ServerProfile> {
+        val created = plan.map { (pack, codes) ->
+            ServerProfile.onDevice(
+                packId = pack.id,
+                languages = Languages.all.map { it.code }.filter { it in codes },
+                name = Languages.all.filter { it.code in codes }.joinToString(" · ") { it.name }.ifEmpty { pack.id }
+            )
+        }
+        if (created.isEmpty()) return created
+        appContext.dataStore.edit { prefs ->
+            val current = decodeProfiles(prefs[KEY_PROFILES]).ifEmpty { migrateLegacyProfile(prefs) }
+            prefs[KEY_PROFILES] = json.encodeToString(current + created)
+            prefs[KEY_PROFILE_LANGS_MIGRATED] = true
+            prefs[KEY_ACTIVE_PROFILE_ID] = created.first().id
+        }
+        return created
+    }
+
     /** Cycles to the next enabled profile and returns it (or the only enabled profile if fewer than two). */
     suspend fun cycleActiveProfile(): ServerProfile? {
         val settings = getSettings()

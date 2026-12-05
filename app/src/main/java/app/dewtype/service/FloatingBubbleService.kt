@@ -69,7 +69,7 @@ class FloatingBubbleService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val audioRecorder = AudioRecorder()
-    private val pipeline = DictationPipeline()
+    private val pipeline by lazy { DictationPipeline(onDevice = (application as app.dewtype.DewtypeApp).onDeviceEngine) }
 
     private var windowManager: WindowManager? = null
     private var bubbleView: BubbleView? = null

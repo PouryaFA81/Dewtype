@@ -21,6 +21,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Set up Rust for the on-device engine
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -40,6 +46,29 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
+
+      - name: Check the native engine is in the APK
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$abi/libdewtype_asr.so" || { echo "missing $abi"; exit 1; }
+          done
+
+      - name: On-device engine smoke test (real JNI library, real pack)
+        run: |
+          set -euo pipefail
+          C=$(grep -o 'SOURCE_COMMIT = "[0-9a-f]*"' app/src/main/java/app/dewtype/engine/ModelPacks.kt | cut -d'"' -f2)
+          mkdir -p "$RUNNER_TEMP/asr" && cd "$RUNNER_TEMP/asr"
+          curl -fsSL -o en-fa.tzf.gz "https://raw.githubusercontent.com/dkaraush/tinyasr/$C/models/en-fa.tzf.gz"
+          curl -fsSL -o silero_vad.onnx.gz "https://raw.githubusercontent.com/dkaraush/tinyasr/$C/models/silero_vad.onnx.gz"
+          curl -fsSL -o jfk.wav "https://raw.githubusercontent.com/ggerganov/whisper.cpp/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav"
+          printf '%s  %s\n' \
+            026ec5da9f9eede7619f2c18e1fe2766a389dd6368f998572d2edc7cb9e36411 en-fa.tzf.gz \
+            4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13 silero_vad.onnx.gz \
+            59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e jfk.wav | sha256sum -c -
+          gunzip en-fa.tzf.gz silero_vad.onnx.gz
+          cd "$GITHUB_WORKSPACE"
+          ./native/host-smoke.sh "$RUNNER_TEMP/asr" "$RUNNER_TEMP/asr/jfk.wav" -i
+          grep -q 'fellow Americans' app/build/test-results/testDebugUnitTest/TEST-app.dewtype.TinyAsrHostSmokeTest.xml
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4

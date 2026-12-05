@@ -1,4 +1,4 @@
-# Manual Testing Guide (Dewtype v0.4)
+# Manual Testing Guide (Dewtype v0.5)
 
 Follow these steps to install and verify **Dewtype** ([github.com/PouryaFA81/Dewtype](https://github.com/PouryaFA81/Dewtype)) on an Android phone (Android 8.0 / API 26 or newer).
 
@@ -193,3 +193,15 @@ Both are off or hidden by default and have only been checked with unit tests.
 3. Say "very very good" and "no no no": short repeats are kept.
 4. Turn the switch off and repeat the mumble test: if the server loops, the raw loop now appears (compare in Last Dictation (Debug)).
 5. Server side (not in the app): use a single language per profile when possible, a larger Whisper model, and a server that supports temperature fallback.
+
+## On-device engine and language packs (v0.5, on a phone)
+
+1. Fresh install (or clear app data): onboarding opens with **Your languages**. Pick one or more languages; the card names the packs and the download size. Tap **Download**: a progress bar shows MB done and total. Expected: one profile per pack appears in Settings, named after its languages, all switched on.
+2. Settings → **Language packs**: every pack lists its download and installed size. Download one, tap **Cancel** halfway: the progress clears and nothing is left (the used-space line does not grow). Download again to the end: **Downloaded**. **Delete**: back to Download, used space drops.
+3. Turn on airplane mode, dictate in a pack language with an on-device profile: text is inserted. Nothing is sent over the network.
+4. Profile card → **Speech engine**: switch between On this phone and Own server. On this phone shows Language pack and Languages only (no URL, auth, model or Test connection). Own server shows the old fields, and the profile still works with your server.
+5. On-device profile → **Languages**: only the pack's languages are offered. One language locks it; several let the pack decide.
+6. Two enabled on-device profiles on different packs (for example English · Russian · Ukrainian and French · German): speak each language; the text comes from the matching pack and that profile's cleanup applies. Note the latency (both packs run).
+7. One on-device and one server profile enabled: both run and the cleaner transcript wins.
+8. Upgrade from v0.4 over the top (`adb install -r`): existing server profiles still dictate through the server, settings and accessibility stay as they were, and onboarding does not reappear.
+9. Pick a profile whose pack is not downloaded and dictate: the bubble shows "Download the … language pack in Dewtype settings."
