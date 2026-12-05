@@ -6,7 +6,7 @@ Status: **ready to submit, not yet submitted.** Nothing here has been sent to F-
 
 | Requirement | Status |
 |---|---|
-| Open-source license | MIT, see [LICENSE](../LICENSE) and [NOTICE](../NOTICE) |
+| Open-source license | GPL-3.0-or-later, see [LICENSE](../LICENSE) and [NOTICE](../NOTICE) |
 | No proprietary dependencies | Yes. Runtime dependencies are AndroidX, Jetpack Compose, Material, OkHttp, kotlinx (all Apache-2.0) and `androidx.security:security-crypto` (pulls Tink and Gson, Apache-2.0). No Google Play Services, Firebase, ads or analytics SDKs |
 | No tracking or network calls of its own | Yes. The app only contacts the speech and LLM servers the user configures |
 | Fastlane metadata | [`fastlane/metadata/android/en-US`](../fastlane/metadata/android/en-US): title, short and full description, changelogs named after the versionCode, phone screenshots |
@@ -35,7 +35,7 @@ For a merge request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata) as `me
 Categories:
   - Writing
   - Multimedia
-License: MIT
+License: GPL-3.0-or-later
 WebSite: https://pouryafa81.github.io/Dewtype/
 SourceCode: https://github.com/PouryaFA81/Dewtype
 IssueTracker: https://github.com/PouryaFA81/Dewtype/issues

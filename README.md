@@ -1,7 +1,7 @@
 # Dewtype
 
 [![Android CI](https://github.com/PouryaFA81/Dewtype/actions/workflows/android.yml/badge.svg)](https://github.com/PouryaFA81/Dewtype/actions/workflows/android.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2FA791.svg)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-2FA791.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/PouryaFA81/Dewtype?color=7FE0CC)](https://github.com/PouryaFA81/Dewtype/releases/latest)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-7FE0CC.svg)](CONTRIBUTING.md)
 
@@ -98,7 +98,7 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. CI runs
 
 ## License
 
-Dewtype is released under the [MIT License](LICENSE). Third-party attribution for the Handy-inspired design lives in [NOTICE](NOTICE).
+Dewtype is free software, released under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). Versions up to 0.4.0 were released under the MIT License; those releases stay MIT. Third-party notices (the MIT-licensed Handy design and others) live in [NOTICE](NOTICE), and the dependency license audit is in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ## Contributing
 
