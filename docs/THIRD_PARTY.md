@@ -20,6 +20,18 @@ Audit date: 2026-12-05 (release runtime classpath plus test tooling, bundled res
 | Guava listenablefuture | 1.0 | Apache-2.0 |
 | JetBrains annotations | 23.0.0 | Apache-2.0 |
 
+## On-device speech engine
+
+| Component | Where | License |
+|---|---|---|
+| [tinyasr](https://github.com/dkaraush/tinyasr) by Dmitry Karaush, commit `fd5849b` | Source vendored in `native/tinyasr`, built into `libdewtype_asr.so` | GPL-3.0-or-later |
+| tinyasr model packs (12 `.tzf` files) | Downloaded at run time from the tinyasr repository, only when the user picks a pack | GPL-3.0-or-later |
+| Silero VAD (`silero_vad.onnx`, as shipped in the tinyasr repository) | Downloaded with the first pack | MIT |
+| Training data of the models: YODAS v3 (ESPnet) | Not distributed; attribution only | CC BY 3.0 |
+| JNI bridge `native/jni/dewtype_asr.c` | Dewtype | GPL-3.0-or-later |
+
+Dewtype never uses Telegram's own (server-side, MTProto) model packs.
+
 ## Build and test only (not shipped)
 
 | Component | License |
@@ -28,6 +40,7 @@ Audit date: 2026-12-05 (release runtime classpath plus test tooling, bundled res
 | JUnit 4.13.2 | EPL-1.0 (test only, not distributed in the APK) |
 | Robolectric 4.14.1 | MIT |
 | Roborazzi 1.32.0 | Apache-2.0 |
+| Rust toolchain, Android NDK and CMake (build the native library) | Apache-2.0 / MIT |
 | OkHttp MockWebServer 4.12.0, kotlinx-coroutines-test 1.9.0, Compose ui-test | Apache-2.0 |
 
 ## Resources and design
