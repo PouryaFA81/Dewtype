@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Dewtype — Dictate anywhere. On your phone, in your words.</title>
-<meta name="description" content="Dewtype is a free, open-source Android dictation app: tap a floating droplet, speak, and text appears in any app. Speech is recognised on your phone; your own server is optional.">
+<meta name="description" content="Dewtype is a free, open-source Android dictation app: tap a floating droplet, speak, and text appears in any app. Transcribe meetings and lectures in the Files tab. Speech is recognised on your phone; your own server is optional.">
 <link rel="canonical" href="https://pouryafa81.github.io/Dewtype/">
 <meta name="theme-color" content="#f4f7f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0f10" media="(prefers-color-scheme: dark)">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dewtype">
 <meta property="og:title" content="Dewtype — Dictate anywhere. On your phone, in your words.">
-<meta property="og:description" content="A floating droplet for Android voice dictation. Speech is recognised on your phone in 23 languages; your own server is optional.">
+<meta property="og:description" content="A floating droplet for Android voice dictation, plus a Files tab for transcribing recordings. Speech is recognised on your phone in supported languages; your own server is optional.">
 <meta property="og:url" content="https://pouryafa81.github.io/Dewtype/">
 <meta property="og:image" content="https://pouryafa81.github.io/Dewtype/assets/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -21,14 +21,14 @@
 <meta property="og:image:alt" content="The Dewtype droplet bubble with a waveform on an aqua background">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Dewtype — Dictate anywhere. On your phone, in your words.">
-<meta name="twitter:description" content="A floating droplet for Android voice dictation. Speech is recognised on your phone; your own server is optional.">
+<meta name="twitter:description" content="A floating droplet for Android voice dictation, plus a Files tab for transcribing recordings. Speech is recognised on your phone; your own server is optional.">
 <meta name="twitter:image" content="https://pouryafa81.github.io/Dewtype/assets/og.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=4">
 <script src="assets/flag.js"></script>
-<script defer src="assets/app.js?v=3"></script>
+<script defer src="assets/app.js?v=4"></script>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -51,6 +51,7 @@
     <a class="brand" href="#top" aria-label="Dewtype home"><img src="favicon.svg" width="30" height="30" alt=""><span>Dewtype</span></a>
     <nav class="nav-links" id="navlinks" aria-label="Primary">
       <a href="#how">How it works</a>
+      <a href="#files">Files</a>
       <a href="#features">Features</a>
       <a href="#privacy">Privacy</a>
       <a href="#languages">Languages</a>
@@ -68,7 +69,7 @@
   <div class="aura" aria-hidden="true"></div>
   <div class="wrap hero-in">
     <div class="hero-copy">
-      <p class="pill reveal"><span class="dot"></span> Open source · <span data-version>v0.5.0</span> for Android 8+</p>
+      <p class="pill reveal"><span class="dot"></span> Open source · <span data-version>v0.6.1</span> for Android 8+</p>
       <h1 class="reveal d1">Dictate anywhere.<br><em>On your phone, in your words.</em></h1>
       <p class="lead reveal d2">Tap a floating droplet, speak, and the text appears in whatever app you are typing in. Speech is recognised <strong>on your phone</strong> with a language pack you download once, and it works offline. Prefer your own speech-to-text server? That is optional. No cloud, no accounts, no tracking.</p>
       <div class="cta reveal d3">
@@ -76,7 +77,7 @@
         <a class="btn btn-ghost" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a>
       </div>
       <ul class="chips reveal d4" aria-label="Highlights">
-        <li>Works in any app</li><li>On-device by default</li><li>23 languages</li><li>No analytics</li>
+        <li>Works in any app</li><li>On-device by default</li><li>Supported languages</li><li>No analytics</li>
       </ul>
     </div>
 
@@ -108,11 +109,11 @@
     <header class="sec-head reveal">
       <p class="eyebrow">How it works</p>
       <h2>Tap or hold. Speak. Done.</h2>
-      <p class="sub">Dewtype is not a keyboard. Keep the keyboard you already like. The droplet floats above it.</p>
+      <p class="sub">Dewtype is not a keyboard. Keep the keyboard you already like. The droplet appears only over a real keyboard, and hides when the keyboard is gone.</p>
     </header>
 
     <ol class="steps">
-      <li class="card reveal"><span class="num">1</span><h3>Tap the droplet</h3><p>Open a text field so the keyboard comes up; the droplet appears. Tap or hold it to start recording.</p></li>
+      <li class="card reveal"><span class="num">1</span><h3>Tap the droplet</h3><p>Open a text field so a real keyboard comes up; the droplet appears over it. Tap or hold it to start recording.</p></li>
       <li class="card reveal d1"><span class="num">2</span><h3>Speak naturally</h3><p>The bubble shows a live waveform while you talk. Pauses are fine. Stop and the phone turns it into text, or your own server does if you chose one.</p></li>
       <li class="card reveal d2"><span class="num">3</span><h3>Text appears</h3><p>The transcript is inserted at the cursor, with clean punctuation if you turned on LLM cleanup.</p></li>
     </ol>
@@ -146,15 +147,65 @@
   </div>
 </section>
 
+
+<section class="section" id="files">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Files</p>
+      <h2>Turn a recording into text</h2>
+      <p class="sub">A meeting, a lecture or a voice note. Transcribe it on the phone, or with your own server, then export the result.</p>
+    </header>
+
+    <div class="grid files-points">
+      <article class="card feat reveal"><div class="ico">♫</div><h3>Pick a recording</h3><p>Open the Files tab, or share a file from your recorder. Dewtype reads m4a, mp3, ogg, wav and more, including videos with sound.</p></article>
+      <article class="card feat reveal d1"><div class="ico">◌</div><h3>On the phone, or your server</h3><p>Each job uses a profile, on this phone or on your own server. You can leave the app while it works. If a long job is interrupted, you can resume it.</p></article>
+      <article class="card feat reveal d2"><div class="ico">⇩</div><h3>Edit and export</h3><p>Edit the transcript, then export TXT, Markdown or Word (DOCX). Timestamps and right-to-left text are handled in all three.</p></article>
+    </div>
+
+    <div class="shots">
+      <figure class="shot reveal">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/files-tab-dark.avif" media="(prefers-color-scheme: dark)">
+          <source type="image/webp" srcset="assets/img/files-tab-dark.webp" media="(prefers-color-scheme: dark)">
+          <source type="image/avif" srcset="assets/img/files-tab-light.avif">
+          <source type="image/webp" srcset="assets/img/files-tab-light.webp">
+          <img src="assets/img/files-tab-light.jpg" width="540" height="1171" loading="lazy" alt="Dewtype Files tab with a Transcribe a recording button and a list of sample jobs, including one in progress">
+        </picture></div>
+        <figcaption><b>The Files tab</b>Your recordings, in one list</figcaption>
+      </figure>
+      <figure class="shot reveal d1">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/files-progress-dark.avif" media="(prefers-color-scheme: dark)">
+          <source type="image/webp" srcset="assets/img/files-progress-dark.webp" media="(prefers-color-scheme: dark)">
+          <source type="image/avif" srcset="assets/img/files-progress-light.avif">
+          <source type="image/webp" srcset="assets/img/files-progress-light.webp">
+          <img src="assets/img/files-progress-light.jpg" width="540" height="1171" loading="lazy" alt="A lecture transcript in progress, with a progress bar, timestamps, and export buttons for TXT, Markdown and Word">
+        </picture></div>
+        <figcaption><b>While it transcribes</b>Progress, timestamps, and a way to cancel or resume</figcaption>
+      </figure>
+      <figure class="shot reveal d2">
+        <div class="phone phone-s"><picture>
+          <source type="image/avif" srcset="assets/img/files-result-dark.avif" media="(prefers-color-scheme: dark)">
+          <source type="image/webp" srcset="assets/img/files-result-dark.webp" media="(prefers-color-scheme: dark)">
+          <source type="image/avif" srcset="assets/img/files-result-light.avif">
+          <source type="image/webp" srcset="assets/img/files-result-light.webp">
+          <img src="assets/img/files-result-light.jpg" width="540" height="1171" loading="lazy" alt="A finished meeting transcript with timestamps, copy and share actions, and export to TXT, Markdown or Word">
+        </picture></div>
+        <figcaption><b>The result</b>Edit it, then export TXT, Markdown or Word</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
 <section class="section tint" id="features">
   <div class="wrap">
     <header class="sec-head reveal">
       <p class="eyebrow">What it does</p>
       <h2>Small app, complete workflow</h2>
-      <p class="sub">Everything below is in <span data-version>v0.5.0</span> today.</p>
+      <p class="sub">Everything below is in <span data-version>v0.6.1</span> today.</p>
     </header>
     <div class="grid">
-      <article class="card feat reveal"><div class="ico">◐</div><h3>Floating bubble</h3><p>An overlay over other apps, with no custom keyboard. It shows when the keyboard is open and hides when it is not.</p></article>
+      <article class="card feat reveal"><div class="ico">◐</div><h3>Floating bubble</h3><p>An overlay over other apps, with no custom keyboard. It shows only over a real keyboard, and hides when the keyboard is gone.</p></article>
       <article class="card feat reveal d1"><div class="ico">◎</div><h3>Bubble appearance</h3><p>Size and idle-opacity sliders, a switch to shrink the droplet to a dot when idle, and a live preview. Calm motion is respected.</p></article>
       <article class="card feat reveal d2"><div class="ico">●</div><h3>Hold to talk</h3><p>Hold the droplet to record and release to insert. A tap still toggles recording, so you can use either mode.</p></article>
       <article class="card feat reveal"><div class="ico">⌨</div><h3>Insert into any field</h3><p>Accessibility Service inserts text with cursor handling, and falls back to a verified paste for fields that refuse it.</p></article>
@@ -163,7 +214,7 @@
       <article class="card feat reveal"><div class="ico">◌</div><h3>Silence guard</h3><p>Recordings without enough speech are never sent, so silence is not turned into invented words.</p></article>
       <article class="card feat reveal d1"><div class="ico">Aa</div><h3>Dictionary and snippets</h3><p>Each has its own screen, with search, empty states and quick add dialogs. Teach it names, or say a trigger phrase to insert saved text.</p></article>
       <article class="card feat reveal d2"><div class="ico">文</div><h3>On-device recognition</h3><p>Download a language pack (about 30 to 37 MB) and dictate offline. Audio never leaves the phone. Powered by the open-source tinyasr engine.</p></article>
-      <article class="card feat reveal"><div class="ico">♫</div><h3>Transcribe recordings</h3><p>Open the Files tab, or share a meeting, lecture or voice note from your recorder, and get the text with timestamps. It runs on the phone or on your server. Edit it, then export TXT, Markdown or Word, with right-to-left text handled.</p></article>
+      <article class="card feat reveal"><div class="ico">♫</div><h3>Transcribe recordings</h3><p>Open the Files tab, or share a meeting, lecture or voice note from your recorder. It reads m4a, mp3, ogg, wav and more, on the phone or on your server, and you can resume a long job. Edit it, then export TXT, Markdown or Word, with right-to-left text handled.</p></article>
       <article class="card feat reveal d1"><div class="ico">✎</div><h3>Command mode</h3><p>Select text, then speak an instruction. With a cleanup endpoint, your selection is rewritten.</p></article>
       <article class="card feat reveal d1"><div class="ico">▤</div><h3>Quick Settings tile</h3><p>A second way to start dictation or change the active profile, right from the shade.</p></article>
       <article class="card feat reveal d2"><div class="ico">⚙</div><h3>Grouped Settings</h3><p>Profiles first — each with its engine, languages, cleanup and an on/off switch — then General and Privacy. A short tip after setup: focus a field, tap the droplet, speak.</p></article>
@@ -295,10 +346,8 @@
     <header class="sec-head reveal">
       <p class="eyebrow">Languages</p>
       <h2>Supported languages</h2>
-      <p class="sub">Recognised on the phone, from downloadable language packs. Pick one or more at first launch; each pack covers a few related languages.</p>
+      <p class="sub">Recognised on the phone, from downloadable language packs. Pick one or more at first launch; each pack covers a few related languages. Right-to-left text stays right-to-left. With your own server, any language your server supports works too.</p>
     </header>
-    <ul class="chips reveal" aria-label="Supported languages"><li>Arabic</li><li>Azerbaijani</li><li>Chinese</li><li>Czech</li><li>English</li><li>French</li><li>German</li><li>Hindi</li><li>Indonesian</li><li>Italian</li><li>Khmer</li><li>Malay</li><li>Marathi</li><li>Persian</li><li>Polish</li><li>Portuguese</li><li>Russian</li><li>Slovak</li><li>Spanish</li><li>Turkish</li><li>Ukrainian</li><li>Urdu</li><li>Uzbek</li></ul>
-    <p class="sub reveal">Right-to-left text stays right-to-left. With your own server, any language your server supports works too.</p>
   </div>
 </section>
 
@@ -307,12 +356,33 @@
     <header class="sec-head reveal">
       <p class="eyebrow">Roadmap</p>
       <h2>Planned next</h2>
-      <p class="sub">Open issues, not in <span data-version>v0.5.0</span>. They may change.</p>
+      <p class="sub">Open issues, not in <span data-version>v0.6.1</span>. They may change.</p>
     </header>
     <ul class="road">
       <li class="reveal d1"><span class="badge">Planned</span><span>Blur effect for the bubble and sheets <a href="https://github.com/PouryaFA81/Dewtype/issues/14" rel="noopener">#14</a></span></li>
       <li class="reveal d2"><span class="badge">Planned</span><span>A release on F-Droid or IzzyOnDroid (store metadata is ready, not yet submitted) <a href="https://github.com/PouryaFA81/Dewtype/issues/15" rel="noopener">#15</a></span></li>
     </ul>
+  </div>
+</section>
+
+
+<section class="section tint" id="whats-new">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">What's new</p>
+      <h2>v0.6.1 and v0.6.0</h2>
+      <p class="sub">The latest signed APK is <span data-version>v0.6.1</span>. Here is what those two releases add.</p>
+    </header>
+    <ol class="news">
+      <li class="card reveal">
+        <p class="news-ver"><a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">v0.6.1</a> <span>5 December 2026</span></p>
+        <p>The Files tab transcribes common recording formats such as m4a, mp3, ogg and wav, not only WAV. The accessibility service that drives the bubble starts reliably after an install or update.</p>
+      </li>
+      <li class="card reveal d1">
+        <p class="news-ver"><a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.0" rel="noopener">v0.6.0</a> <span>5 December 2026</span></p>
+        <p>New Files tab for meetings and lectures, on the phone or your own server, with resume if a long job is interrupted, and export to TXT, Markdown or Word. The droplet appears only over a real keyboard. On-device dictation no longer asks for a server.</p>
+      </li>
+    </ol>
   </div>
 </section>
 
@@ -357,7 +427,8 @@
       <details><summary>Why does it need the Accessibility permission?</summary><div><p>Android has no other way for an overlay app to put text into another app's field. Dewtype uses the permission only to find the focused text field and insert your dictation, and to read the current selection for command mode. It does not read, store or send other screen content.</p></div></details>
       <details><summary>Does my audio leave my phone?</summary><div><p>Not with an on-device profile. With an own-server profile, only to the URLs you set. If your server is on your home network or behind Tailscale, audio stays there. If you choose a public HTTPS address, it travels to that address, and nowhere else. Dewtype itself has no servers, analytics or telemetry.</p></div></details>
       <details><summary>Does it run speech recognition on the phone?</summary><div><p>Yes, by default. Dewtype downloads a language pack (about 30 to 37 MB) the first time and recognises speech offline with the open-source tinyasr engine. The app itself stays small; packs can be deleted in Settings.</p></div></details>
-      <details><summary>Can I install it from Google Play or F-Droid?</summary><div><p>Not yet. For now, download the APK from the <a href="https://github.com/PouryaFA81/Dewtype/releases/latest" rel="noopener">latest GitHub Release</a>. An F-Droid or IzzyOnDroid listing is <a href="https://github.com/PouryaFA81/Dewtype/issues/15" rel="noopener">planned</a>. Android 13 and newer may ask you to allow restricted settings for sideloaded apps; the in-app setup explains how.</p></div></details>
+      <details><summary>Can I transcribe a recording I already have?</summary><div><p>Yes. Open the Files tab, or share a meeting, lecture or voice note from your recorder. Dewtype reads m4a, mp3, ogg, wav and more, on the phone or on your own server. You can resume a long job, then export TXT, Markdown or Word.</p></div></details>
+      <details><summary>Can I install it from Google Play or F-Droid?</summary><div><p>Not yet. For now, download the APK (<code>dewtype-v0.6.1.apk</code>) from the <a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">v0.6.1 GitHub Release</a>. An F-Droid or IzzyOnDroid listing is <a href="https://github.com/PouryaFA81/Dewtype/issues/15" rel="noopener">planned</a>. Android 13 and newer may ask you to allow restricted settings for sideloaded apps; the in-app setup explains how.</p></div></details>
       <details><summary>Is it affiliated with Handy?</summary><div><p>No. Dewtype is independent. Its record, VAD, speech-to-text, cleanup and insert pipeline is inspired by <a href="https://github.com/cjpais/Handy" rel="noopener">Handy</a> by CJ Pais (MIT license).</p></div></details>
     </div>
   </div>
@@ -368,10 +439,10 @@
     <div class="dl-card reveal">
       <svg class="dl-drop" viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><use href="#drop"/></svg>
       <h2>Get Dewtype</h2>
-      <p class="sub"><span data-version>v0.5.0</span> for Android 8.0 and newer. Install the signed APK from the latest GitHub Release.</p>
+      <p class="sub"><span data-version>v0.6.1</span> for Android 8.0 and newer. Install the signed APK <code>dewtype-v0.6.1.apk</code> from the <a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">v0.6.1 GitHub Release</a>.</p>
       <div class="cta center">
-        <a class="btn btn-primary btn-lg" href="https://github.com/PouryaFA81/Dewtype/releases/latest" rel="noopener">Download <span data-version>v0.5.0</span></a>
-        <a class="btn btn-ghost btn-lg" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">View source</a>
+        <a class="btn btn-primary btn-lg" href="https://github.com/PouryaFA81/Dewtype/releases/download/v0.6.1/dewtype-v0.6.1.apk" rel="noopener">Download <span data-version>v0.6.1</span></a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">Release notes</a>
       </div>
       <ul class="dl-notes">
         <li><span class="badge ok">Available</span> APK via GitHub Releases</li>
@@ -387,7 +458,7 @@
   <div class="wrap foot-in">
     <div class="foot-brand"><img src="favicon.svg" width="26" height="26" alt=""><b>Dewtype</b></div>
     <p>Dewtype is an independent project inspired by <a href="https://github.com/cjpais/Handy" rel="noopener">Handy</a> by CJ Pais (MIT). It is not affiliated with Handy.</p>
-    <p><a href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a> · <a href="https://github.com/PouryaFA81/Dewtype/releases/latest" rel="noopener">Releases</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/LICENSE" rel="noopener">GPL-3.0-or-later</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">Contribute</a> · <a href="https://github.com/PouryaFA81/Dewtype/issues" rel="noopener">Issues</a></p>
+    <p><a href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a> · <a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">Releases</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/LICENSE" rel="noopener">GPL-3.0-or-later</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">Contribute</a> · <a href="https://github.com/PouryaFA81/Dewtype/issues" rel="noopener">Issues</a></p>
   </div>
 </footer>
 </body>
