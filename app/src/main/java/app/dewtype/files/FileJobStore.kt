@@ -35,6 +35,12 @@ class FileJobStore(private val dir: File, private val clock: () -> Long = System
 
     fun pcmFile(id: String) = File(dir, "$id.pcm")
 
+    /** Copies of shared files, whose read grant ends with the sharing activity; see [SourceStaging]. */
+    val sourcesDir = File(dir, "sources")
+
+    /** Removes the staged copy of [job]'s source, if it has one. */
+    fun releaseSource(job: FileJob) = SourceStaging.release(sourcesDir, job.sourceUri)
+
     fun create(
         sourceName: String, sourceUri: String, profileId: String, profileName: String, onDevice: Boolean,
         language: String?, guardLanguages: Collection<String>, cleanup: Boolean, title: String = defaultTitle(sourceName)
@@ -68,6 +74,7 @@ class FileJobStore(private val dir: File, private val clock: () -> Long = System
     }
 
     fun delete(id: String) = synchronized(lock) {
+        get(id)?.let(::releaseSource)
         File(dir, "$id.json").delete()
         pcmFile(id).delete()
         _jobs.value = _jobs.value.filterNot { it.id == id }

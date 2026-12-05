@@ -20,13 +20,36 @@ import java.nio.ByteOrder
 object AudioDecoder {
     fun interface Progress { fun update(fraction: Float) }
 
-    fun decode(context: Context, uri: Uri, out: OutputStream, cancelled: () -> Boolean = { false }, progress: Progress = Progress {}): Long {
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            Pcm.readWavHeader(input)?.let { info ->
-                return decodeWavBody(input, info, out, cancelled, progress)
-            }
-        } ?: throw IOException("Could not open the file")
-        return decodeWithMediaCodec(context, uri, out, cancelled, progress)
+    fun decode(context: Context, uri: Uri, out: OutputStream, cancelled: () -> Boolean = { false }, progress: Progress = Progress {}): Long =
+        decodeWith(
+            open = {
+                try {
+                    context.contentResolver.openInputStream(uri)
+                } catch (e: SecurityException) {
+                    throw IOException("Dewtype can no longer read this file. Add it again from the Files tab.", e)
+                } catch (e: java.io.FileNotFoundException) {
+                    throw IOException("The file is no longer there. Add it again from the Files tab.", e)
+                }
+            },
+            compressed = { decodeWithMediaCodec(context, uri, out, cancelled, progress) },
+            out = out, cancelled = cancelled, progress = progress,
+        )
+
+    /**
+     * Reads the header of whatever [open] returns: a 16-bit PCM WAV is converted directly, anything else goes to
+     * [compressed] (MediaExtractor + MediaCodec). Visible for tests.
+     */
+    internal fun decodeWith(
+        open: () -> InputStream?, compressed: () -> Long, out: OutputStream,
+        cancelled: () -> Boolean = { false }, progress: Progress = Progress {},
+    ): Long {
+        val stream = open() ?: throw IOException("Could not open the file")
+        var wavSamples: Long? = null
+        stream.use { input ->
+            Pcm.readWavHeader(input)?.let { info -> wavSamples = decodeWavBody(input, info, out, cancelled, progress) }
+        }
+        // Not a plain WAV (m4a, mp3, ogg, ...): the stream was only sniffed, MediaExtractor opens the file itself.
+        return wavSamples ?: compressed()
     }
 
     /** Converts the data chunk of a 16-bit PCM WAV (positioned after the header). Visible for tests. */

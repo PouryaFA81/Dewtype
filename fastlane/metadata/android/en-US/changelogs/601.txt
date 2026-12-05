@@ -1,0 +1,1 @@
+Fixed in 0.6.1: recordings that are not WAV (m4a, mp3, ogg, amr and more) now transcribe in the Files tab instead of failing with Could not open the file. The bubble's accessibility service no longer crashes when it starts, and shared recordings are kept safely until the job runs.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 (2026-12-05)
+
+- Fixed: every recording that was not a plain WAV (m4a, mp3, ogg/opus, amr, flac, and so on) failed in the Files tab with "Could not open the file". The decoder gave up before it reached the phone's audio codecs. These files now transcribe. A job that already failed can be resumed from its screen.
+- Fixed: the keyboard-aware bubble could stop working right after an install or update because the accessibility service crashed while starting. It now starts normally.
+- Recordings shared to Dewtype from another app are copied into Dewtype's own storage first, so a job still has its file when it starts later in the background. A lost file now says so, with what to do, instead of a generic error.
+
 ## 0.6.0 (2026-12-05)
 
 - The bubble no longer asks for a server when you tap or hold it to dictate. On-device recognition is enough, including after an upgrade that still has old Own-server profiles. If nothing usable is set up, the bubble opens **Download a language** instead of a server prompt.
