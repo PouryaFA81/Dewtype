@@ -1,1 +1,1 @@
-Voice dictation into any app, using your own speech server
+Voice dictation into any app, recognised on your phone
