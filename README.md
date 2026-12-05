@@ -11,7 +11,7 @@ Dewtype is an independent Android app inspired by [cjpais/Handy](https://github.
 
 Website: [pouryafa81.github.io/Dewtype](https://pouryafa81.github.io/Dewtype/). Download the signed APK from [GitHub Releases](https://github.com/PouryaFA81/Dewtype/releases/latest).
 
-**Status:** early open-source release (v0.4). Signed APKs are published on GitHub Releases for each version tag. CI builds a debug APK for every pull request. Not a Play Store build.
+**Status:** early open-source release (v0.5). Signed APKs are published on GitHub Releases for each version tag. CI builds a debug APK for every pull request. Not a Play Store build.
 
 ## Features
 
