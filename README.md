@@ -5,7 +5,7 @@
 [![Latest release](https://img.shields.io/github/v/release/PouryaFA81/Dewtype?color=7FE0CC)](https://github.com/PouryaFA81/Dewtype/releases/latest)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-7FE0CC.svg)](CONTRIBUTING.md)
 
-Android voice dictation with a floating bubble. Speak into any text field in any app; audio is sent only to a speech-to-text server **you** run. There is no cloud STT and no on-device speech model.
+Android voice dictation with a floating bubble. Speak into any text field in any app. By default speech is recognised **on your phone** with a language pack you download once; using a speech-to-text server **you** run is optional. There is no cloud STT.
 
 Dewtype is an independent Android app inspired by [cjpais/Handy](https://github.com/cjpais/Handy); not affiliated. The recording → VAD → speech-to-text → optional LLM cleanup → insert-text pipeline follows Handy's design (MIT). See [NOTICE](NOTICE).
 
@@ -26,6 +26,13 @@ Website: [pouryafa81.github.io/Dewtype](https://pouryafa81.github.io/Dewtype/). 
 - **Basic command mode:** if text is selected when you start recording, the transcript is sent as an instruction to rewrite that selection (requires a cleanup LLM endpoint).
 - First-run onboarding for required permissions, including help for the Android 13+ “restricted settings” prompt on sideloaded builds.
 - An in-settings **Last Dictation (Debug)** panel, kept in memory only and cleared when the process dies.
+
+Added in v0.5:
+
+- **On-device speech recognition by default**, with [tinyasr](https://github.com/dkaraush/tinyasr) (GPL-3.0-or-later, Zipformer2) built into the app. First run asks for your languages and downloads the matching pack (about 30 to 37 MB each). Audio never leaves the phone, and it works offline.
+- **Supported languages on the phone:** English, Russian, Ukrainian, Spanish, Italian, Portuguese, French, German, Polish, Czech, Slovak, Turkish, Azerbaijani, Arabic, Persian, Hindi, Marathi, Urdu, Uzbek, Khmer, Indonesian, Malay and Chinese, in 12 packs. Packs are pinned to one tinyasr commit and checked by SHA-256; download, cancel and delete them in Settings → Language packs.
+- **Each profile picks its engine:** On this phone or Own server. The server fields appear only for Own server. Existing server profiles keep working unchanged. Auto-detect across enabled profiles and the transcript filter work with both engines.
+- **License:** Dewtype is now GPL-3.0-or-later (see [License](#license)).
 
 Added in v0.4:
 
@@ -49,7 +56,7 @@ Screenshots will be added after the design pass.
 
 ## Compatible servers
 
-Dewtype does not bundle a speech model. Point it at a server you control that implements the OpenAI-compatible APIs above. In practice that includes stacks such as **Speaches** (faster-whisper) for STT and **Ollama**, or any other OpenAI-compatible chat endpoint, for optional cleanup. The default STT model name is `whisper-large-v3-turbo` and is configurable.
+On-device profiles need no server. For an Own server profile, point Dewtype at a server you control that implements the OpenAI-compatible APIs above. In practice that includes stacks such as **Speaches** (faster-whisper) for STT and **Ollama**, or any other OpenAI-compatible chat endpoint, for optional cleanup. The default STT model name is `whisper-large-v3-turbo` and is configurable.
 
 URL rules enforced by the app:
 

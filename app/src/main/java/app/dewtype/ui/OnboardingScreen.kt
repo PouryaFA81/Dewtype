@@ -81,14 +81,23 @@ fun checkPermissionStatus(context: Context, a11yConnected: Boolean = false): Per
 
 @Composable
 fun OnboardingScreen(
-    onFinished: () -> Unit
+    onFinished: () -> Unit,
+    profiles: List<app.dewtype.data.ServerProfile> = emptyList(),
+    packStatus: Map<String, app.dewtype.engine.PackStatus> = emptyMap(),
+    onDownloadLanguages: (Set<String>) -> Unit = {},
+    initialLanguages: Set<String> = emptySet(),
+    checkPermissions: Boolean = true,
 ) {
+    var chosenLanguages by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialLanguages.sorted().joinToString(",")) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val a11yConnected by DewtypeAccessibilityService.isConnected.collectAsStateWithLifecycle()
 
     var status by remember(a11yConnected) {
-        mutableStateOf(checkPermissionStatus(context, a11yConnected))
+        mutableStateOf(
+            if (checkPermissions) checkPermissionStatus(context, a11yConnected)
+            else PermissionStatus(false, false, false, false)
+        )
     }
     var showRestrictedHelpDialog by remember { mutableStateOf(false) }
 
@@ -144,8 +153,18 @@ fun OnboardingScreen(
 
     GlassScreen(title = "Set up Dewtype") {
             Text(
-                text = "Dewtype uses a floating bubble over your normal keyboard and sends audio only to your own self-hosted server.",
+                text = "Dewtype puts a floating bubble over your normal keyboard and recognises your speech on this phone. " +
+                    "Using your own server is optional.",
                 style = MaterialTheme.typography.bodyMedium
+            )
+
+            val chosenSet = chosenLanguages.split(',').filter { it.isNotEmpty() }.toSet()
+            LanguageSetupCard(
+                profiles = profiles,
+                status = packStatus,
+                chosen = chosenSet,
+                onChosenChange = { chosenLanguages = it.sorted().joinToString(",") },
+                onDownload = onDownloadLanguages,
             )
 
             PermissionStepCard(

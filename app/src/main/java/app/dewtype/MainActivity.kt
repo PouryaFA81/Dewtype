@@ -16,6 +16,7 @@ import app.dewtype.ui.DictionaryScreen
 import app.dewtype.ui.Route
 import app.dewtype.ui.TipScreen
 import app.dewtype.ui.SnippetsScreen
+import app.dewtype.ui.PacksScreen
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val repository = (application as DewtypeApp).settingsRepository
+        val packStore = (application as DewtypeApp).packStore
 
         setContent {
             DewtypeTheme {
@@ -52,6 +54,8 @@ class MainActivity : ComponentActivity() {
                 val showOnboarding = forceOnboarding || !settings.onboardingCompleted
                 var route by rememberSaveable { mutableStateOf(Route.HOME) }
                 var languagesProfileId by rememberSaveable { mutableStateOf<String?>(null) }
+                var packsProfileId by rememberSaveable { mutableStateOf<String?>(null) }
+                val packStatus by packStore.status.collectAsStateWithLifecycle()
                 BackHandler(enabled = !showOnboarding && route != Route.HOME) { route = Route.HOME }
 
                 AnimatedContent(
@@ -64,6 +68,15 @@ class MainActivity : ComponentActivity() {
                 ) { target ->
                     if (target == null) {
                         OnboardingScreen(
+                            profiles = settings.profiles,
+                            packStatus = packStatus,
+                            onDownloadLanguages = { codes ->
+                                scope.launch {
+                                    val plan = app.dewtype.engine.ModelPacks.plan(codes)
+                                    repository.addOnDeviceProfiles(plan)
+                                    plan.forEach { packStore.download(it.first) }
+                                }
+                            },
                             onFinished = {
                                 forceOnboarding = false
                                 if (!settings.tipShown) route = Route.TIP
@@ -79,13 +92,36 @@ class MainActivity : ComponentActivity() {
                         Route.LANGUAGES -> {
                             val profile = settings.profiles.firstOrNull { it.id == languagesProfileId }
                                 ?: settings.activeProfile
+                            val pack = profile?.takeIf { it.isOnDevice }?.let { app.dewtype.engine.ModelPacks.find(it.packId) }
                             LanguagesScreen(
+                                options = pack?.let { p -> app.dewtype.data.Languages.all.filter { it.code in p.codes } }
+                                    ?: if (profile?.isOnDevice == true) app.dewtype.data.Languages.all.filter { it.code in app.dewtype.engine.ModelPacks.languageCodes }
+                                    else app.dewtype.data.Languages.all,
+                                onDevice = profile?.isOnDevice == true,
                                 selected = profile?.languageCodes ?: emptySet(),
                                 onSave = { chosen ->
                                     scope.launch { profile?.let { repository.setProfileLanguages(it.id, chosen) } }
                                     route = Route.HOME
                                 },
                                 onBack = { route = Route.HOME }
+                            )
+                        }
+                        Route.PACKS -> {
+                            val profile = settings.profiles.firstOrNull { it.id == packsProfileId }
+                            var used by remember { mutableStateOf(packStore.usedBytes()) }
+                            androidx.compose.runtime.LaunchedEffect(packStatus) { used = packStore.usedBytes() }
+                            PacksScreen(
+                                status = packStatus,
+                                usedBytes = used,
+                                onDownload = { packStore.download(it) },
+                                onCancel = { packStore.cancel(it) },
+                                onDelete = { pack ->
+                                    packStore.delete(pack)
+                                    scope.launch { (application as DewtypeApp).onDeviceEngine.release() }
+                                },
+                                onBack = { route = Route.HOME },
+                                selectedPackId = profile?.packId,
+                                onSelect = profile?.let { p -> { pack -> scope.launch { repository.setProfilePack(p.id, pack.id) } } },
                             )
                         }
                         Route.BACKUP -> {
@@ -170,7 +206,8 @@ class MainActivity : ComponentActivity() {
                             repository = repository,
                             onOpenOnboarding = { forceOnboarding = true },
                             onNavigate = { route = it },
-                            onEditLanguages = { id -> languagesProfileId = id; route = Route.LANGUAGES }
+                            onEditLanguages = { id -> languagesProfileId = id; route = Route.LANGUAGES },
+                            onOpenPacks = { id -> packsProfileId = id; route = Route.PACKS }
                         )
                     }
                 }
