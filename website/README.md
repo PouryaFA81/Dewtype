@@ -39,7 +39,7 @@ python3 -m http.server 8080
 
 ## Version labels
 
-The page ships with fallback text such as `v0.4.0`. When JavaScript is on, `assets/app.js` reads `version.json` (same origin, relative to the page) and updates every `[data-version]` element.
+The page ships with fallback text such as `v0.5.0`. When JavaScript is on, `assets/app.js` reads `version.json` (same origin, relative to the page) and updates every `[data-version]` element.
 
 When you tag a new app release, update both:
 
@@ -75,4 +75,4 @@ rsync -av --delete --exclude README.md --exclude DEPLOY.md --exclude deploy/ web
 - The public host (`https://pouryafa81.github.io/Dewtype/`) appears in `index.html` (canonical and Open Graph tags), `robots.txt` and `sitemap.xml`. Change those if the public address changes. A self-hosted copy can keep these tags pointing at the public site.
 - After a CSS or JS change, bump the `?v=` query on those links in `index.html` and `404.html` so caches refresh.
 - App screenshots in `assets/img/` should stay current with the UI. Prefer AVIF and WebP with a JPEG fallback, and keep the set small. Redact the status bar and any notifications. Write alt text. Do not include personal data.
-- The page is MIT licensed with the rest of the repository; keep the license and contributor links accurate.
+- The page is GPL-3.0-or-later with the rest of the repository; keep the license and contributor links accurate.
