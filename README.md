@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="https://pouryafa81.github.io/Dewtype/">Website</a> ·
-  <a href="https://github.com/PouryaFA81/Dewtype/releases/latest">Download the APK</a> ·
+  <a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1">Download the APK</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -38,7 +38,7 @@
 
 Dewtype is an independent Android app inspired by [cjpais/Handy](https://github.com/cjpais/Handy); not affiliated. The recording → voice activity detection → speech-to-text → optional LLM cleanup → insert-text pipeline follows Handy's design (MIT). See [NOTICE](NOTICE).
 
-**Status:** early open-source release. Signed APKs are published on [GitHub Releases](https://github.com/PouryaFA81/Dewtype/releases/latest) for each version tag. CI builds a debug APK for every pull request. This is not a Play Store build.
+**Status:** early open-source release. Signed APKs are published on [GitHub Releases](https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1) for each version tag. The current APK is `dewtype-v0.6.1.apk`. CI builds a debug APK for every pull request. This is not a Play Store build.
 
 ## Screenshots
 
@@ -85,11 +85,43 @@ Light and dark variants follow your GitHub theme.
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/files-tab-dark.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/files-tab-dark.png">
+        <source type="image/webp" srcset="docs/images/files-tab-light.webp">
+        <img src="docs/images/files-tab-light.png" alt="Files tab with a Transcribe a recording button and a list of jobs" width="220">
+      </picture>
+      <br><sub>Files tab</sub>
+    </td>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/files-progress-dark.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/files-progress-dark.png">
+        <source type="image/webp" srcset="docs/images/files-progress-light.webp">
+        <img src="docs/images/files-progress-light.png" alt="A recording being transcribed, with progress, timestamps, and export buttons" width="220">
+      </picture>
+      <br><sub>Transcription in progress</sub>
+    </td>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="docs/images/files-result-dark.webp">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/files-result-dark.png">
+        <source type="image/webp" srcset="docs/images/files-result-light.webp">
+        <img src="docs/images/files-result-light.png" alt="A finished transcript with timestamps and export to TXT, Markdown or Word" width="220">
+      </picture>
+      <br><sub>Export TXT, Markdown or Word</sub>
+    </td>
+  </tr>
+</table>
+
 ## Features
 
-- **Floating droplet** — Dewtype is not a keyboard. Keep the one you already like. The bubble appears only while the keyboard is open (on by default), and you tap or hold it to record.
+- **Floating droplet** — Dewtype is not a keyboard. Keep the one you already like. The bubble appears only over a real keyboard (on by default), and you tap or hold it to record.
 - **On-device recognition** — [tinyasr](https://github.com/dkaraush/tinyasr) is built in. Download a language pack (about 30 to 37 MB) and dictate offline. Audio never leaves the phone.
-- **Files tab** — transcribe a recording (a meeting, a lecture or a voice note) on the phone or on your server, then edit it and export TXT, Markdown or Word (.docx), with timestamps and right-to-left text handled. You can also share an audio file to Dewtype from a recorder app.
+- **Files tab** — transcribe a recording (a meeting, a lecture or a voice note) on the phone or on your server. It reads m4a, mp3, ogg, wav and more. You can resume a long job, then edit the text and export TXT, Markdown or Word (.docx), with timestamps and right-to-left text handled. You can also share an audio file to Dewtype from a recorder app.
 - **Your own server, optional** — point a profile at any OpenAI-compatible `POST {base_url}/v1/audio/transcriptions` endpoint you run. Server fields stay hidden until you pick this engine.
 - **Profiles and auto routing** — each profile has its own engine, languages and cleanup, with an on/off switch. Two enabled profiles detect the language and route cleanup to the matching one; one enabled profile locks that language. Switch from Settings, a long-press on the bubble, or the Quick Settings tile.
 - **TranscriptGuard** — filters runaway repeats and words in a script outside your selected languages before anything is inserted (on by default).
@@ -117,17 +149,15 @@ Recordings without enough detected speech (about 0.3 s) are not transcribed, so 
 
 ## Supported languages
 
-Recognised on the phone, from 12 downloadable packs that cover 23 languages:
-
-Arabic, Azerbaijani, Chinese, Czech, English, French, German, Hindi, Indonesian, Italian, Khmer, Malay, Marathi, Persian, Polish, Portuguese, Russian, Slovak, Spanish, Turkish, Ukrainian, Urdu and Uzbek.
+Recognised on the phone, from downloadable language packs. Pick one or more at first launch; each pack covers a few related languages.
 
 Right-to-left text stays right-to-left. Packs are pinned to a tinyasr commit and checked by SHA-256; you can download, cancel or delete them in Settings. With your own server, any language that server supports works too.
 
 ## Install
 
-1. Download the signed APK from [GitHub Releases](https://github.com/PouryaFA81/Dewtype/releases/latest).
+1. Download the signed APK (`dewtype-v0.6.1.apk`) from the [v0.6.1 GitHub Release](https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1).
 2. Sideload it, then walk through first-run setup: choose your languages, download a pack, and grant overlay, accessibility and microphone access. On Android 13+ a sideloaded build may need the “restricted settings” toggle for accessibility; onboarding explains this.
-3. Open a text field so the keyboard — and the droplet — appear. Tap the droplet and speak.
+3. Open a text field so a real keyboard — and the droplet — appear. Tap the droplet and speak.
 
 To use a server you run, add or edit a profile, set the engine to **Own server**, and enter its URL. Existing server profiles keep working unchanged.
 

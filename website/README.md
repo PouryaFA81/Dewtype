@@ -39,7 +39,7 @@ python3 -m http.server 8080
 
 ## Version labels
 
-The page ships with fallback text such as `v0.5.0`. When JavaScript is on, `assets/app.js` reads `version.json` (same origin, relative to the page) and updates every `[data-version]` element.
+The page ships with fallback text such as `v0.6.1`. When JavaScript is on, `assets/app.js` reads `version.json` (same origin, relative to the page) and updates every `[data-version]` element.
 
 When you tag a new app release, update both:
 
