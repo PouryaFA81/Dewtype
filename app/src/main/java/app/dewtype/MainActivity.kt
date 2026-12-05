@@ -38,9 +38,38 @@ import app.dewtype.ui.theme.DewtypeTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /** Recordings shared to Dewtype (Files tab), waiting to be offered in the new-job dialog. */
+    private val incomingFiles = mutableStateOf<List<android.net.Uri>?>(null)
+    /** A job to open, from a file transcription notification. */
+    private val openJobRequest = mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: android.content.Intent?) {
+        when (intent?.action) {
+            android.content.Intent.ACTION_SEND -> {
+                @Suppress("DEPRECATION")
+                val uri = intent.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM) ?: intent.data
+                if (uri != null) incomingFiles.value = listOf(uri)
+            }
+            android.content.Intent.ACTION_SEND_MULTIPLE -> {
+                @Suppress("DEPRECATION")
+                val list = intent.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)
+                if (!list.isNullOrEmpty()) incomingFiles.value = list
+            }
+            app.dewtype.files.FileTranscriptionService.ACTION_OPEN_JOB ->
+                openJobRequest.value = intent.getStringExtra(app.dewtype.files.FileTranscriptionService.EXTRA_JOB_ID)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) handleIntent(intent)
 
         val repository = (application as DewtypeApp).settingsRepository
         val packStore = (application as DewtypeApp).packStore
@@ -55,6 +84,16 @@ class MainActivity : ComponentActivity() {
                 var route by rememberSaveable { mutableStateOf(Route.HOME) }
                 var languagesProfileId by rememberSaveable { mutableStateOf<String?>(null) }
                 var packsProfileId by rememberSaveable { mutableStateOf<String?>(null) }
+                var homeTab by rememberSaveable { mutableStateOf(app.dewtype.ui.HomeTab.DICTATION) }
+                var fileJobId by rememberSaveable { mutableStateOf<String?>(null) }
+                val incoming by incomingFiles
+                val jobRequest by openJobRequest
+                androidx.compose.runtime.LaunchedEffect(incoming) {
+                    if (!incoming.isNullOrEmpty()) { homeTab = app.dewtype.ui.HomeTab.FILES; route = Route.HOME }
+                }
+                androidx.compose.runtime.LaunchedEffect(jobRequest) {
+                    jobRequest?.let { fileJobId = it; homeTab = app.dewtype.ui.HomeTab.FILES; route = Route.FILE_JOB; openJobRequest.value = null }
+                }
                 val packStatus by packStore.status.collectAsStateWithLifecycle()
                 BackHandler(enabled = !showOnboarding && route != Route.HOME) { route = Route.HOME }
 
@@ -202,13 +241,31 @@ class MainActivity : ComponentActivity() {
                             onSnippetsChange = { scope.launch { repository.saveSnippets(it) } },
                             onBack = { route = Route.HOME }
                         )
-                        else -> SettingsScreen(
-                            repository = repository,
-                            onOpenOnboarding = { forceOnboarding = true },
-                            onNavigate = { route = it },
-                            onEditLanguages = { id -> languagesProfileId = id; route = Route.LANGUAGES },
-                            onOpenPacks = { id -> packsProfileId = id; route = Route.PACKS }
+                        Route.FILE_JOB -> app.dewtype.ui.FileJobRoute(
+                            jobId = fileJobId.orEmpty(),
+                            onBack = { route = Route.HOME }
                         )
+                        else -> androidx.compose.foundation.layout.Column {
+                            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+                                if (homeTab == app.dewtype.ui.HomeTab.FILES) {
+                                    app.dewtype.ui.FilesTabRoute(
+                                        settings = settings,
+                                        incoming = incoming,
+                                        onIncomingConsumed = { incomingFiles.value = null },
+                                        onOpenJob = { id -> fileJobId = id; route = Route.FILE_JOB }
+                                    )
+                                } else {
+                                    SettingsScreen(
+                                        repository = repository,
+                                        onOpenOnboarding = { forceOnboarding = true },
+                                        onNavigate = { route = it },
+                                        onEditLanguages = { id -> languagesProfileId = id; route = Route.LANGUAGES },
+                                        onOpenPacks = { id -> packsProfileId = id; route = Route.PACKS }
+                                    )
+                                }
+                            }
+                            app.dewtype.ui.HomeTabsBar(tab = homeTab, onTab = { homeTab = it })
+                        }
                     }
                 }
             }

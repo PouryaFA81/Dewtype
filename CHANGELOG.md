@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- New **Files** tab: transcribe a recording, such as a meeting, a lecture or a voice note. Pick it in the tab or share it to Dewtype from a recorder or file app. Reads m4a/aac, mp3, ogg/opus, wav, flac, amr, 3gp and webm, and videos with sound.
+- Each job uses a profile, on this phone with tinyasr or on your own server, and can be locked to one language. Long files are split at pauses, transcribed piece by piece with the transcript filter, and keep a timestamp for each paragraph. Cleanup through the profile's model is optional and off by default.
+- Jobs run in the background with a progress notification and Cancel. If Dewtype is stopped, the job resumes from the last finished piece.
+- The result can be edited, shown with or without [hh:mm:ss] timestamps, copied or shared, and exported as TXT, Markdown (with timestamps as headings or inline) or Word (.docx). Right-to-left text such as Persian is laid out correctly in all three. The DOCX writer is Dewtype's own, with no extra libraries.
+- Past jobs stay in the Files tab, where you can rename and delete them.
+
 ## 0.5.0 (2026-12-05)
 
 - On-device speech recognition is now the default, with tinyasr built into the app. First run asks for your languages and downloads the matching pack; packs can be downloaded, cancelled and deleted in Settings → Language packs. 23 languages in 12 packs.

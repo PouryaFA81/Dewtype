@@ -89,6 +89,7 @@ Light and dark variants follow your GitHub theme.
 
 - **Floating droplet** — Dewtype is not a keyboard. Keep the one you already like. The bubble appears only while the keyboard is open (on by default), and you tap or hold it to record.
 - **On-device recognition** — [tinyasr](https://github.com/dkaraush/tinyasr) is built in. Download a language pack (about 30 to 37 MB) and dictate offline. Audio never leaves the phone.
+- **Files tab** — transcribe a recording (a meeting, a lecture or a voice note) on the phone or on your server, then edit it and export TXT, Markdown or Word (.docx), with timestamps and right-to-left text handled. You can also share an audio file to Dewtype from a recorder app.
 - **Your own server, optional** — point a profile at any OpenAI-compatible `POST {base_url}/v1/audio/transcriptions` endpoint you run. Server fields stay hidden until you pick this engine.
 - **Profiles and auto routing** — each profile has its own engine, languages and cleanup, with an on/off switch. Two enabled profiles detect the language and route cleanup to the matching one; one enabled profile locks that language. Switch from Settings, a long-press on the bubble, or the Quick Settings tile.
 - **TranscriptGuard** — filters runaway repeats and words in a script outside your selected languages before anything is inserted (on by default).

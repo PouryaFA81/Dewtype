@@ -1,4 +1,4 @@
-# Manual Testing Guide (Dewtype v0.5)
+# Manual Testing Guide (Dewtype v0.6)
 
 Follow these steps to install and verify **Dewtype** ([github.com/PouryaFA81/Dewtype](https://github.com/PouryaFA81/Dewtype)) on an Android phone (Android 8.0 / API 26 or newer).
 
@@ -205,3 +205,21 @@ Both are off or hidden by default and have only been checked with unit tests.
 7. One on-device and one server profile enabled: both run and the cleaner transcript wins.
 8. Upgrade from v0.4 over the top (`adb install -r`): existing server profiles still dictate through the server, settings and accessibility stay as they were, and onboarding does not reappear.
 9. Pick a profile whose pack is not downloaded and dictate: the bubble shows "Download the … language pack in Dewtype settings."
+
+## Files tab: transcribe a recording (v0.6, on a phone)
+
+You need a real recording of at least 10 minutes, such as a meeting or class from the phone's recorder app, plus a short Persian voice note.
+
+1. Open Dewtype. Two tabs are at the bottom: **Dictation** (the old settings) and **Files**. Open **Files**, tap **Transcribe a recording**, and pick the meeting recording (m4a from Samsung Voice Recorder). In the dialog, the active profile is preselected. Choose **Auto** or one language, leave cleanup off, and tap **Start**.
+2. The job screen shows "Reading the audio", then "Transcribing N of M", and a notification shows the same progress with **Cancel**. Press Home and open other apps: the notification keeps moving. When it finishes, the notification says "Transcript ready", and tapping it opens the transcript.
+3. Check the text against the recording. Each paragraph has a timestamp that matches the audio (seek to two or three of them in the recorder app). Turn **Timestamps** off and on. Try **Edit**: change a word, go back, and open the job again; the edit is kept.
+4. **Copy** and paste into a notes app. **Share** to a messaging app.
+5. **Export**: TXT, Markdown, MD with inline times, and Word. Save each to Downloads with the system picker. Open the .docx in Scrollback's office viewer, Google Docs or Word. You should see a title, date and source line, timestamp headings, and paragraphs.
+6. Persian: share the Persian voice note from the recorder app (**Share → Dewtype**) and lock the language to فارسی. In the result, the paragraphs read right to left. In the exported .docx, the paragraphs are right-aligned and right to left. In the .txt and .md, they show right to left in a text viewer.
+7. Cancel and resume: start a long job, tap **Cancel** in the notification, and the job shows Cancelled with the pieces done so far. Tap **Resume**: it carries on from the next piece and does not read the audio again. Start another job and swipe Dewtype away from Recents, or reboot. The job then shows Interrupted, and **Resume** finishes it.
+8. Own server: run the same recording with a server profile. Pieces are about 28 seconds or less, so each request stays well under the 25 MB API limit. Switch the server off halfway. The job stops with "Piece N of M: …" and Resume continues once the server is back.
+9. Cleanup: with a profile that has a cleanup model, turn **Clean up the text** on for a short file. Each paragraph comes back cleaned. Without a cleanup model, the switch is greyed out.
+10. Formats: try an mp3, an ogg/opus (from a messaging app), a 3gp/amr call recording and a short mp4 video. A file with no audio track fails with "This file has no audio track".
+11. Rename and delete a job from its screen. Deleting removes the text and the stored audio, and the original recording is untouched.
+12. Dictation still works as before: the bubble, accessibility and settings are unchanged.
+

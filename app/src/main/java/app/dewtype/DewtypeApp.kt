@@ -18,4 +18,7 @@ class DewtypeApp : Application() {
 
     /** The on-device speech engine (tinyasr through JNI). */
     val onDeviceEngine: TinyAsrTranscriber by lazy { TinyAsrTranscriber(packStore) }
+
+    /** File transcription jobs (Files tab), with their decoded audio, in app-private storage. */
+    val fileJobStore: app.dewtype.files.FileJobStore by lazy { app.dewtype.files.FileJobStore(java.io.File(filesDir, "file-jobs")) }
 }
