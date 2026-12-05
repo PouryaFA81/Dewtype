@@ -8,6 +8,7 @@ Dewtype is a floating droplet you tap (or hold) to dictate into any text field i
 • Optional own-server profiles for Tailscale or private HTTP, local network, or public HTTPS; bearer, Basic or custom header auth
 • Optional AI cleanup through your own LLM: fillers, self-correction, spoken punctuation, numbered lists
 • Writing styles for Personal, Work, Email and Other apps
+• Files tab: transcribe recordings (meetings, lectures, voice notes; m4a, mp3, ogg, wav, flac, amr and more) on the phone or your server, then edit and export TXT, Markdown or Word with timestamps
 • Custom dictionary and snippets
 • Right-to-left text handled
 • Session limit with warning, input gain and speech sensitivity for quiet voices

@@ -9,4 +9,17 @@
     <string name="notification_text">Tap or hold the floating bubble to dictate.</string>
     <string name="notification_recording">Listening… tap bubble to stop</string>
     <string name="notification_processing">Transcribing…</string>
+    <!-- Files tab (v0.6.0) -->
+    <string name="files_share_label">Transcribe with Dewtype</string>
+    <string name="files_channel_name">File transcription</string>
+    <string name="files_channel_description">Shows progress while Dewtype transcribes a recording.</string>
+    <string name="files_notif_title">Transcribing a recording</string>
+    <string name="files_notif_starting">Starting…</string>
+    <string name="files_notif_decoding">Reading the audio…</string>
+    <string name="files_notif_cleaning">Cleaning up the text…</string>
+    <string name="files_notif_progress">Piece %1$d of %2$d</string>
+    <string name="files_notif_done">Transcript ready</string>
+    <string name="files_cancel">Cancel</string>
+    <string name="files_status_cancelled">Cancelled</string>
+    <string name="files_status_failed">Failed</string>
 </resources>

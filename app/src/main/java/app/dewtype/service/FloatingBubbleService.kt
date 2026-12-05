@@ -33,6 +33,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.dewtype.DewtypeApp
 import app.dewtype.data.BubbleAppearance
+import app.dewtype.data.DictationStart
 import app.dewtype.data.HoldGesture
 import app.dewtype.MainActivity
 import app.dewtype.R
@@ -330,7 +331,8 @@ class FloatingBubbleService : Service() {
             val settings = repo.getSettings()
             val profiles = settings.enabledProfiles
             if (profiles.isEmpty()) {
-                showToast("No server profiles yet. Add one in Dewtype Settings.")
+                showToast(DictationStart.DOWNLOAD_A_LANGUAGE)
+                openLanguagePacks()
                 return@launch
             }
             if (profiles.size == 1) {
@@ -359,7 +361,7 @@ class FloatingBubbleService : Service() {
             }
 
             val titleView = TextView(this@FloatingBubbleService).apply {
-                text = "Select Server Profile"
+                text = "Select profile"
                 setTextColor(hd.textSecondary.toArgb())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 setPadding((8 * density).toInt(), 0, 0, (8 * density).toInt())
@@ -506,11 +508,21 @@ class FloatingBubbleService : Service() {
         }
     }
 
+    private fun openLanguagePacks() {
+        startActivity(
+            Intent(this, app.dewtype.MainActivity::class.java)
+                .setAction(DictationStart.ACTION_OPEN_PACKS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        )
+    }
+
     private fun startRecording() {
         serviceScope.launch {
             val settings = (application as DewtypeApp).settingsRepository.getSettings()
-            if (settings.activeProfile == null || settings.serverUrl.isBlank()) {
-                showToast("Configure a server profile in Dewtype Settings first.")
+            val blocked = DictationStart.blockedReason(settings)
+            if (blocked != null) {
+                showToast(blocked)
+                openLanguagePacks()
                 return@launch
             }
 

@@ -32,6 +32,12 @@ Audit date: 2026-12-05 (release runtime classpath plus test tooling, bundled res
 
 Dewtype never uses Telegram's own (server-side, MTProto) model packs.
 
+## File transcription and export (v0.6)
+
+Decoding uses Android's own MediaExtractor and MediaCodec. The TXT, Markdown and DOCX exporters (`files/TranscriptExport.kt`) are Dewtype code with no third-party library: the DOCX file is a zip, written with `java.util.zip`, of a few WordprocessingML parts. Apache POI is not used.
+
+The export tests read the DOCX back with a trimmed port of the DOCX reader from [Scrollback](https://github.com/PouryaFA81/Scrollback) (`app/src/main/java/app/scrollback/office/Office.kt`, GPL-3.0-or-later, by the same author). It is in `app/src/test/.../files/ScrollbackDocxReader.kt`, is used only by the tests and is not shipped in the APK. Scrollback's office code depends only on Android's XmlPullParser and `java.util.zip`.
+
 ## Build and test only (not shipped)
 
 | Component | License |
