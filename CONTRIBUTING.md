@@ -30,7 +30,7 @@ For manual device testing, follow [TESTING.md](TESTING.md).
 
 ## Sign-off (DCO)
 
-Sign off each commit to certify you wrote it or have the right to submit it under the MIT license ([developercertificate.org](https://developercertificate.org/)):
+Sign off each commit to certify you wrote it or have the right to submit it under the GPL-3.0-or-later license ([developercertificate.org](https://developercertificate.org/)):
 
 ```bash
 git commit -s -m "fix: describe the change"

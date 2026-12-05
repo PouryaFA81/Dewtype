@@ -15,4 +15,4 @@ Dewtype is a floating droplet you tap (or hold) to dictate into any text field i
 
 <b>You need</b> a reachable speech-to-text server. Dewtype does not include one.
 
-Dewtype is MIT licensed and independent of, but inspired by, the Handy dictation app.
+Dewtype is free software under the GPL-3.0-or-later license and independent of, but inspired by, the Handy dictation app.

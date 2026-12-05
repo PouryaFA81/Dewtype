@@ -5,5 +5,6 @@
 - Kotlin only. No cloud SDKs, no Firebase, no analytics.
 - Never commit secrets, real server URLs, or API keys. Configure servers at runtime in the app settings.
 - Work on a branch, open a PR, keep PRs small, and keep CI green (`assembleDebug` + unit tests).
+- License: GPL-3.0-or-later (since 0.5.0). New dependencies must be GPL-3.0-compatible (MIT, BSD, Apache-2.0, LGPL, GPL-3); no GPLv2-only code. Record them in docs/THIRD_PARTY.md.
 - Handy-derived prompts or code: keep MIT attribution in NOTICE.
 - Keep TESTING.md up to date with exact steps for a human to test on a phone.

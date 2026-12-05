@@ -1,5 +1,18 @@
 Dewtype
-Copyright (c) 2026 Dewtype contributors
+Copyright (C) 2026 Dewtype contributors
+
+Dewtype is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE. Releases up to and including 0.4.0 were published under
+the MIT License.
+
+The notices below cover third-party work that Dewtype includes or builds on.
+Their original licenses still apply to those parts.
+
+------------------------------------------------------------------------------
+Handy
+------------------------------------------------------------------------------
 
 This project's dictation pipeline design (record -> VAD -> speech-to-text ->
 optional LLM cleanup -> text insertion) and default cleanup prompt structure
@@ -26,3 +39,10 @@ MIT License:
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
   THE SOFTWARE.
+
+------------------------------------------------------------------------------
+Libraries
+------------------------------------------------------------------------------
+AndroidX, Jetpack Compose, Material icons, Kotlin, kotlinx.coroutines,
+kotlinx.serialization, OkHttp, Okio, Guava, Tink and Gson are used under the
+Apache License 2.0. See docs/THIRD_PARTY.md for the full list.
