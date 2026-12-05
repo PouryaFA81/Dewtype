@@ -49,8 +49,9 @@
   var scene = $('#scene'), typed = $('#typed'), caption = $('#caption'), input = $('#sceneInput');
   if (!scene) return;
   var lines = [
-    { t: 'Let’s meet at the café at six. I’ll bring the notes.', dir: 'ltr', cap: ['Tap the droplet', 'Speak naturally', 'Your server transcribes', 'Text appears'] },
-    { t: 'ساعت شش در کافه می‌بینمت.', dir: 'rtl', cap: ['Tap the droplet', 'Speak in Persian', 'Your server transcribes', 'Text appears, right to left'] }
+    { t: 'Let’s meet at the café at six. I’ll bring the notes.', dir: 'ltr', cap: ['Tap the droplet', 'Speak naturally', 'Recognised on your phone', 'Text appears'] },
+    { t: 'Nos vemos en el café a las seis.', dir: 'ltr', cap: ['Tap the droplet', 'Speak in your language', 'Recognised on your phone', 'Text appears'] },
+    { t: 'نلتقي في المقهى الساعة السادسة.', dir: 'rtl', cap: ['Tap the droplet', 'Right-to-left works too', 'Recognised on your phone', 'Text appears, right to left'] }
   ];
   var idx = 0, timers = [];
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
