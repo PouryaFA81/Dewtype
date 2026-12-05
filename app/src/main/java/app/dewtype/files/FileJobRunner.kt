@@ -93,6 +93,7 @@ class FileJobRunner(
                 }
             }
             store.update(jobId) { it.copy(status = JobStatus.DONE, error = null) }
+            store.releaseSource(job)
             // The decoded audio (about 115 MB per hour) is only needed to resume; free it once the text is done.
             pcm.delete()
         } catch (e: CancellationException) {

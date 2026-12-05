@@ -47,6 +47,23 @@ fun displayName(context: Context, uri: Uri): String =
         }
     }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Recording"
 
+/**
+ * The URI a job reads its audio from. A file from the system picker keeps its persistable grant and is read in
+ * place; a shared file's grant ends with the sharing activity, so it is copied into app storage first.
+ */
+private fun stagedSource(context: Context, dir: java.io.File, uri: Uri, name: String): String {
+    val persisted = context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+    if (persisted || uri.scheme == "file") return uri.toString()
+    return try {
+        val input = context.contentResolver.openInputStream(uri) ?: return uri.toString()
+        input.use { app.dewtype.files.SourceStaging.stage(dir, it, name.substringAfterLast('.', "")) }
+    } catch (e: java.io.IOException) {
+        uri.toString() // the job will report the problem when it runs
+    } catch (e: SecurityException) {
+        uri.toString()
+    }
+}
+
 /** Files tab with its picker and new-job dialog. [incoming] are files shared to Dewtype. */
 @Composable
 fun FilesTabRoute(
@@ -62,6 +79,7 @@ fun FilesTabRoute(
     val profiles = settings.enabledProfiles
     var uris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var draft by remember { mutableStateOf<NewJobDraft?>(null) }
+    val scope = rememberCoroutineScope()
 
     fun offer(list: List<Uri>) {
         if (list.isEmpty()) return
@@ -94,21 +112,27 @@ fun FilesTabRoute(
             val d = draft ?: return@FilesScreen
             val profile = profiles.firstOrNull { it.id == d.profileId } ?: return@FilesScreen
             val canClean = ProfileParagraphCleaner.canClean(profile)
-            val created = uris.mapIndexed { i, uri ->
-                store.create(
-                    sourceName = d.fileNames.getOrElse(i) { "Recording" },
-                    sourceUri = uri.toString(),
-                    profileId = profile.id,
-                    profileName = profile.name,
-                    onDevice = profile.isOnDevice,
-                    language = d.language,
-                    guardLanguages = d.language?.let { setOf(it) } ?: profile.languageCodes.ifEmpty { settings.effectiveLanguages },
-                    cleanup = d.cleanup && canClean,
-                )
+            val sources = uris
+            scope.launch {
+                val created = withContext(Dispatchers.IO) {
+                    sources.mapIndexed { i, uri ->
+                        val name = d.fileNames.getOrElse(i) { "Recording" }
+                        store.create(
+                            sourceName = name,
+                            sourceUri = stagedSource(context, store.sourcesDir, uri, name),
+                            profileId = profile.id,
+                            profileName = profile.name,
+                            onDevice = profile.isOnDevice,
+                            language = d.language,
+                            guardLanguages = d.language?.let { setOf(it) } ?: profile.languageCodes.ifEmpty { settings.effectiveLanguages },
+                            cleanup = d.cleanup && canClean,
+                        )
+                    }
+                }
+                FileTranscriptionService.start(context)
+                created.singleOrNull()?.let { onOpenJob(it.id) }
             }
             draft = null
-            FileTranscriptionService.start(context)
-            created.singleOrNull()?.let { onOpenJob(it.id) }
         },
     )
 }

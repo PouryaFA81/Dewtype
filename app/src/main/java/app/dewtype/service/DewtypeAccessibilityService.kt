@@ -142,7 +142,8 @@ class DewtypeAccessibilityService : AccessibilityService() {
         }.getOrNull()
         val inputFocused = runCatching { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull() != null
         val currentDisplayId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            display?.displayId
+            // An accessibility service is not a visual Context: Context.getDisplay() throws there on Android 11+.
+            runCatching { display?.displayId }.getOrNull()
         } else {
             null
         }
