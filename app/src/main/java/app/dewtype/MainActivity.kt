@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
     private val incomingFiles = mutableStateOf<List<android.net.Uri>?>(null)
     /** A job to open, from a file transcription notification. */
     private val openJobRequest = mutableStateOf<String?>(null)
+    /** Open the language packs screen (from the bubble, when nothing usable is set up). */
+    private val openPacksRequest = mutableStateOf(false)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -63,6 +65,8 @@ class MainActivity : ComponentActivity() {
             }
             app.dewtype.files.FileTranscriptionService.ACTION_OPEN_JOB ->
                 openJobRequest.value = intent.getStringExtra(app.dewtype.files.FileTranscriptionService.EXTRA_JOB_ID)
+            app.dewtype.data.DictationStart.ACTION_OPEN_PACKS ->
+                openPacksRequest.value = true
         }
     }
 
@@ -88,11 +92,20 @@ class MainActivity : ComponentActivity() {
                 var fileJobId by rememberSaveable { mutableStateOf<String?>(null) }
                 val incoming by incomingFiles
                 val jobRequest by openJobRequest
+                val packsRequest by openPacksRequest
                 androidx.compose.runtime.LaunchedEffect(incoming) {
                     if (!incoming.isNullOrEmpty()) { homeTab = app.dewtype.ui.HomeTab.FILES; route = Route.HOME }
                 }
                 androidx.compose.runtime.LaunchedEffect(jobRequest) {
                     jobRequest?.let { fileJobId = it; homeTab = app.dewtype.ui.HomeTab.FILES; route = Route.FILE_JOB; openJobRequest.value = null }
+                }
+                androidx.compose.runtime.LaunchedEffect(packsRequest) {
+                    if (packsRequest) {
+                        homeTab = app.dewtype.ui.HomeTab.DICTATION
+                        packsProfileId = null
+                        route = Route.PACKS
+                        openPacksRequest.value = false
+                    }
                 }
                 val packStatus by packStore.status.collectAsStateWithLifecycle()
                 BackHandler(enabled = !showOnboarding && route != Route.HOME) { route = Route.HOME }
@@ -152,7 +165,15 @@ class MainActivity : ComponentActivity() {
                             PacksScreen(
                                 status = packStatus,
                                 usedBytes = used,
-                                onDownload = { packStore.download(it) },
+                                onDownload = { pack ->
+                                    packStore.download(pack)
+                                    if (profile == null) {
+                                        scope.launch {
+                                            val have = repository.getSettings().profiles.any { it.isOnDevice && it.packId == pack.id }
+                                            if (!have) repository.addOnDeviceProfiles(listOf(pack to emptySet()))
+                                        }
+                                    }
+                                },
                                 onCancel = { packStore.cancel(it) },
                                 onDelete = { pack ->
                                     packStore.delete(pack)

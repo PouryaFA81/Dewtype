@@ -2,6 +2,7 @@
 
 ## 0.6.0 (unreleased)
 
+- The bubble no longer asks for a server when you tap or hold it to dictate. On-device recognition is enough, including after an upgrade that still has old Own-server profiles. If nothing usable is set up, the bubble opens **Download a language** instead of a server prompt.
 - New **Files** tab: transcribe a recording, such as a meeting, a lecture or a voice note. Pick it in the tab or share it to Dewtype from a recorder or file app. Reads m4a/aac, mp3, ogg/opus, wav, flac, amr, 3gp and webm, and videos with sound.
 - Each job uses a profile, on this phone with tinyasr or on your own server, and can be locked to one language. Long files are split at pauses, transcribed piece by piece with the transcript filter, and keep a timestamp for each paragraph. Cleanup through the profile's model is optional and off by default.
 - Jobs run in the background with a progress notification and Cancel. If Dewtype is stopped, the job resumes from the last finished piece.

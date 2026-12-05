@@ -177,9 +177,13 @@ fun SettingsScreen(
 
     val sttClient = remember { SttClient() }
 
-    val urlValidationError = remember(baseUrl) {
-        if (baseUrl.isBlank()) null
-        else runCatching { UrlPolicy.validateUrl(baseUrl) }.exceptionOrNull()?.message
+    val editingOnDevice = settings.profiles.firstOrNull { it.id == editingProfileId }?.isOnDevice == true
+    val urlValidationError = remember(baseUrl, editingOnDevice) {
+        when {
+            editingOnDevice -> null
+            baseUrl.isBlank() -> "Enter your server URL."
+            else -> runCatching { UrlPolicy.validateUrl(baseUrl) }.exceptionOrNull()?.message
+        }
     }
 
     val llmUrlValidationError = remember(llmUrl, cleanupEnabled) {
@@ -279,6 +283,28 @@ fun SettingsScreen(
         }
     ) {
             SectionHeader("Profiles", "Each profile runs on this phone or on your own server, with its own languages and cleanup.")
+
+            if (settings.profiles.none { it.isOnDevice }) {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Download a language", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Dictate on this phone, with no server. Pick a language pack and Dewtype recognises speech offline.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Hd.colors.textSecondary,
+                        )
+                        Button(onClick = { onOpenPacks(null) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Download a language")
+                        }
+                        TextButton(onClick = onOpenOnboarding) {
+                            Text("Show setup again")
+                        }
+                    }
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -223,3 +223,10 @@ You need a real recording of at least 10 minutes, such as a meeting or class fro
 11. Rename and delete a job from its screen. Deleting removes the text and the stored audio, and the original recording is untouched.
 12. Dictation still works as before: the bubble, accessibility and settings are unchanged.
 
+## Bubble does not require a server (v0.6, on a phone)
+
+1. Fresh install, or an upgrade from v0.4/v0.5 that only has an Own-server profile with no URL: open Dewtype → **Download a language**, pick a pack, wait until it is ready. You should now have an "On this phone" profile.
+2. Open a text field so the droplet appears. Tap it (or hold, if Hold to talk is on) and speak. Expected: it starts recording and inserts text. It must not say "Configure a server profile".
+3. If you tap the droplet with no pack and no usable server, a toast says to download a language pack, and the Language packs screen opens. It must not ask you to configure a server.
+4. With an on-device profile and an Own-server profile both enabled, and the server one active: tap the droplet. It still starts without a server URL, and uses the pack on this phone.
+
