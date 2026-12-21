@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "LanguageCatalog.h"
 #include "PanelController.h"
 #include <QAudioDevice>
 #include <QClipboard>
@@ -101,7 +102,7 @@ void PanelController::setStatus(const QString &state, const QString &message)
 
 void PanelController::setLanguage(const QString &language)
 {
-    if ((language != "en" && language != "fa") || state_ == "listening" || state_ == "processing") return;
+    if (!recognitionRoute(language) || state_ == "listening" || state_ == "processing") return;
     language_ = language;
     emit changed();
 }
@@ -110,7 +111,7 @@ void PanelController::begin()
 {
     if (state_ == "listening" || state_ == "processing" || process_.state() != QProcess::NotRunning) return;
     const QDir models(modelDir_);
-    if (!QFileInfo(models.filePath(language_ == "en" ? "en-ru-uk.tzf" : "en-fa.tzf")).isFile()
+    if (!QFileInfo(models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(language_)->packIndex].name))).isFile()
         || !QFileInfo(models.filePath("silero_vad.onnx")).isFile()) {
         setStatus("error", tr("This language pack is not installed."));
         return;
@@ -211,8 +212,8 @@ void PanelController::finish()
     }
     const QDir models(modelDir_);
     process_.setProgram(worker_);
-    process_.setArguments({models.filePath(language_ == "en" ? "en-ru-uk.tzf" : "en-fa.tzf"),
-                           models.filePath("silero_vad.onnx"), language_, "-"});
+    process_.setArguments({models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(language_)->packIndex].name)),
+                           models.filePath("silero_vad.onnx"), QString::fromLatin1(recognitionRoute(language_)->modelCode), "-"});
     setStatus("processing", tr("Transcribing offline…"));
     processingLimit_.start(90000);
     process_.start();

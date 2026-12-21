@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "LanguageCatalog.h"
 #include "PackInstaller.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -12,7 +13,7 @@
 #include <zlib.h>
 
 namespace {
-const PackRecord &languagePack(const QString &language) { return desktopPacks[language == "fa" ? 2 : 1]; }
+const PackRecord &languagePack(const QString &language) { return desktopPacks[recognitionRoute(language)->packIndex]; }
 
 QByteArray unpack(const QByteArray &input, int size)
 {
@@ -41,7 +42,7 @@ PackInstaller::PackInstaller(QString directory, QObject *parent)
 
 void PackInstaller::setLanguage(const QString &language)
 {
-    if (running_ || (language != "en" && language != "fa") || language_ == language) return;
+    if (running_ || !recognitionRoute(language) || language_ == language) return;
     language_ = language;
     problem_.clear();
     emit changed();

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "LanguageCatalog.h"
 #include "PanelController.h"
 #include "theme.h"
 #include "PackInstaller.h"
@@ -80,6 +81,8 @@ int main(int argc, char **argv)
     parser.addOption({"qa-media-language", "QA only: media recognition language.", "language", "en"});
     parser.addOption({"qa-media-no-audio", "QA only: expect the selected media to contain no audio."});
     parser.addOption({"qa-media-multi", "QA only: require at least two time-ordered transcript sections."});
+    parser.addOption({"qa-expected-word", "QA only: expected word in the media fixture.", "word"});
+    parser.addOption({"qa-download-language", "QA only: verify this pinned download instead of English and Persian.", "language"});
     parser.addOption({"verify-download", "QA only: fetch and verify models to an explicit temporary directory."});
     parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
 #endif
@@ -127,6 +130,8 @@ int main(int argc, char **argv)
     if (portalTest && (!qEnvironmentVariableIsSet("DEWTYPE_QA_PRIVATE_BUS") || fixture.isEmpty()
                       || !parser.isSet("verify-fixture"))) return 2;
     if (downloadTest && !parser.isSet("models")) return 2;
+    const auto downloadLanguage = parser.value("qa-download-language");
+    if (!downloadLanguage.isEmpty() && (!downloadTest || !recognitionRoute(downloadLanguage))) return 2;
 #endif
     PanelController backend(models, worker, fixture, qaDevice);
     Theme theme;
@@ -148,6 +153,7 @@ int main(int argc, char **argv)
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("packs", &packs);
+    engine.rootContext()->setContextProperty("languageOptions", recognitionLanguages());
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);
@@ -247,7 +253,9 @@ int main(int argc, char **argv)
                 QCoreApplication::exit(3); return;
             }
             const auto lead = entries.first().text.toLower();
-            if (language == "fa" ? !lead.contains(QString::fromUtf8("سلام")) : !lead.contains("library")) {
+            const auto expected = parser.isSet("qa-expected-word") ? parser.value("qa-expected-word")
+                : (language == "fa" ? QString::fromUtf8("سلام") : QStringLiteral("library"));
+            if (expected.isEmpty() || !lead.contains(expected, Qt::CaseInsensitive)) {
                 std::fprintf(stderr, "Expected synthetic words do not match (%s)\n", qPrintable(lead));
                 QCoreApplication::exit(3);
                 return;
@@ -273,31 +281,30 @@ int main(int argc, char **argv)
         return app.exec();
     }
     if (downloadTest) {
-        bool testingPersian = false;
-        QObject::connect(&packs, &PackInstaller::changed, &app, [&] {
+        QStringList queue = downloadLanguage.isEmpty() ? QStringList{"en", "fa"} : QStringList{downloadLanguage};
+        bool checking = false;
+        auto checkNext = [&] {
+            if (checking || packs.running()) return;
             if (!packs.problem().isEmpty()) {
                 std::fprintf(stderr, "%s\n", qPrintable(packs.problem()));
                 QCoreApplication::exit(1);
-            } else if (!packs.running() && packs.installed()) {
-                if (testingPersian) {
-                    QCoreApplication::exit(0);
+                return;
+            }
+            checking = true;
+            while (!queue.isEmpty()) {
+                packs.setLanguage(queue.takeFirst());
+                if (!packs.installed()) {
+                    packs.download();
+                    checking = false;
+                    if (!packs.running()) QCoreApplication::exit(1);
                     return;
                 }
-                testingPersian = true;
-                packs.setLanguage("fa");
-                if (packs.installed()) QCoreApplication::exit(0);
-                else packs.download();
             }
-        });
-        QTimer::singleShot(0, &app, [&] {
-            if (packs.installed()) {
-                testingPersian = true;
-                packs.setLanguage("fa");
-                if (!packs.installed()) packs.download();
-            } else {
-                packs.download();
-            }
-        });
+            checking = false;
+            QCoreApplication::exit(0);
+        };
+        QObject::connect(&packs, &PackInstaller::changed, &app, checkNext);
+        QTimer::singleShot(0, &app, checkNext);
         QTimer::singleShot(150000, &app, [] { QCoreApplication::exit(5); });
         return app.exec();
     }

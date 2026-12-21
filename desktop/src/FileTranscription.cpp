@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "LanguageCatalog.h"
 #include "FileTranscription.h"
 #include "TranscriptExport.h"
 #include <QDir>
@@ -137,12 +138,12 @@ void FileTranscription::start(const QUrl &localFile, const QString &language)
         updateStatus("error", tr("The selected file is empty or unreadable."));
         return;
     }
-    if (language != "en" && language != "fa") {
-        updateStatus("error", tr("Choose English or Persian."));
+    if (!recognitionRoute(language)) {
+        updateStatus("error", tr("Choose a supported recognition language."));
         return;
     }
     const QDir models(models_);
-    if (!QFileInfo(models.filePath(language == "en" ? "en-ru-uk.tzf" : "en-fa.tzf")).isFile()
+    if (!QFileInfo(models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(language)->packIndex].name))).isFile()
         || !QFileInfo(models.filePath("silero_vad.onnx")).isFile()) {
         updateStatus("error", tr("Download this language pack in the dictation panel first."));
         return;
@@ -196,8 +197,8 @@ void FileTranscription::recognize()
     output_.clear();
     const QDir models(models_);
     child_.setProgram(worker_);
-    child_.setArguments({models.filePath(language_ == "en" ? "en-ru-uk.tzf" : "en-fa.tzf"),
-                         models.filePath("silero_vad.onnx"), language_, "-"});
+    child_.setArguments({models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(language_)->packIndex].name)),
+                         models.filePath("silero_vad.onnx"), QString::fromLatin1(recognitionRoute(language_)->modelCode), "-"});
     updateStatus("transcribing", tr("Transcribing near %1…").arg(TranscriptParagraphs::stamp(cursorMs_)));
     watchdog_.start(maxChunkMs);
     child_.start();
@@ -410,7 +411,7 @@ void FileTranscription::restoreCheckpoint()
     const auto entries = object["paragraphs"].toArray();
     const QString canonical = object["sourceCanonical"].toString();
     if (object["schemaVersion"].toInt() != 1 || !source.isLocalFile() || canonical.isEmpty()
-        || (language != "en" && language != "fa") || cursor < 0 || cursor > maxMs || cursor % stepMs
+        || !recognitionRoute(language) || cursor < 0 || cursor > maxMs || cursor % stepMs
         || duration < 0 || duration > maxMs || !object["paragraphs"].isArray() || entries.size() > maxMs / stepMs + 1
         || object["sourceBytes"].toInteger(0) <= 0) return;
     QVector<TranscriptParagraphs::Paragraph> decoded;

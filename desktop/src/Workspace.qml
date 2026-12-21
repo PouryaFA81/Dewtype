@@ -103,10 +103,12 @@ ApplicationWindow {
                 }
             }
             ComboBox {
-                model: [qsTr("English"), qsTr("Persian")]
-                currentIndex: backend.language === "fa" ? 1 : 0
+                model: languageOptions
+                textRole: "label"
+                valueRole: "code"
+                currentIndex: indexOfValue(backend.language)
                 enabled: !files.active && !packs.running && backend.state !== "listening" && backend.state !== "processing"
-                onActivated: backend.language = currentIndex ? "fa" : "en"
+                onActivated: backend.language = currentValue
                 Accessible.name: qsTr("Transcription language")
             }
             Button {

@@ -134,11 +134,13 @@ Window {
             Layout.fillWidth: true
             ComboBox {
                 Layout.fillWidth: true
-                model: [qsTr("English"), qsTr("Persian")]
-                currentIndex: backend.language === "fa" ? 1 : 0
+                model: languageOptions
+                textRole: "label"
+                valueRole: "code"
+                currentIndex: indexOfValue(backend.language)
                 enabled: !panel.busy && !packs.running
                 Accessible.name: qsTr("Recognition language")
-                onActivated: backend.language = currentIndex === 1 ? "fa" : "en"
+                onActivated: backend.language = currentValue
             }
             Button {
                 text: qsTr("Copy text")
