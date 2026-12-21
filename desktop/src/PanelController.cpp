@@ -84,10 +84,25 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
     });
     connect(&server_, &OwnServer::result, this, [this](const QString &text) {
         if (state_ != "processing" || pendingLocal_.isEmpty()) return;
-        const auto remote = policy_.dictation(text, language_).trimmed();
+        const auto guarded = policy_.clean(text, language_).trimmed();
         const auto fallback = std::exchange(pendingLocal_, {});
-        if (remote.isEmpty()) ready(fallback, tr("Server unavailable · using offline transcript"));
-        else ready(remote, tr("Ready to copy · own server"));
+        if (guarded.isEmpty()) {
+            ready(fallback, tr("Server unavailable · using offline transcript"));
+            return;
+        }
+        if (server_.cleanup(guarded)) {
+            pendingRemote_ = guarded;
+            setStatus("processing", tr("Cleaning up this transcript on your server…"));
+        } else {
+            ready(expandSnippets(guarded, policy_.snippets()), tr("Ready to copy · own server"));
+        }
+    });
+    connect(&server_, &OwnServer::cleaned, this, [this](const QString &text) {
+        if (state_ != "processing" || pendingRemote_.isEmpty()) return;
+        const auto fallback = std::exchange(pendingRemote_, {});
+        const auto cleaned = policy_.clean(text, language_).trimmed();
+        ready(expandSnippets(cleaned.isEmpty() ? fallback : cleaned, policy_.snippets()),
+              cleaned.isEmpty() ? tr("Cleanup unavailable · using original transcript") : tr("Ready to copy · own server cleanup"));
     });
 }
 
@@ -137,6 +152,7 @@ void PanelController::begin()
     audio_.clear();
     uploadAudio_.clear();
     pendingLocal_.clear();
+    pendingRemote_.clear();
     level_ = 0;
     if (!fixture_.isEmpty()) {
         QFile f(fixture_);
@@ -244,6 +260,7 @@ void PanelController::cancel()
     processingLimit_.stop();
     server_.cancel();
     pendingLocal_.clear();
+    pendingRemote_.clear();
     audio_.clear();
     uploadAudio_.clear();
     if (process_.state() != QProcess::NotRunning)

@@ -20,6 +20,7 @@ class OwnServer final : public QObject {
     Q_PROPERTY(QString model READ model NOTIFY changed)
     Q_PROPERTY(QString terms READ terms NOTIFY changed)
     Q_PROPERTY(QString problem READ problem NOTIFY changed)
+    Q_PROPERTY(QString cleanupModel READ cleanupModel NOTIFY changed)
 public:
     explicit OwnServer(QObject *parent = nullptr);
     ~OwnServer() override;
@@ -28,20 +29,28 @@ public:
     QString model() const { return model_; }
     QString terms() const { return terms_; }
     QString problem() const { return problem_; }
-    Q_INVOKABLE bool enable(const QString &address, const QString &model, const QString &terms, const QString &token);
+    QString cleanupModel() const { return cleanupModel_; }
+    Q_INVOKABLE bool enable(const QString &address, const QString &model, const QString &terms, const QString &token, const QString &cleanupModel = {});
     Q_INVOKABLE void disable();
     bool transcribe(const QByteArray &pcm, const QString &language);
+    bool cleanup(const QString &transcript);
     void cancel();
 signals:
     void changed();
     void result(const QString &text); // empty on failure; caller retains local transcription
+    void cleaned(const QString &text); // empty on failure; caller retains recognized text
 private:
+    enum class Action { Transcribe, Cleanup };
+    QNetworkRequest request(const QUrl &url) const;
+    void watch(QNetworkReply *started, Action action);
+    void complete(const QString &text);
     void dropReply();
     void collect();
     QNetworkAccessManager network_;
     QPointer<QNetworkReply> reply_;
     QTimer deadline_;
     QUrl endpoint_;
-    QString model_, terms_, problem_;
+    QString model_, terms_, problem_, cleanupModel_;
+    Action action_{Action::Transcribe};
     QByteArray token_, bytes_;
 };

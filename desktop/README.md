@@ -39,6 +39,6 @@ Add, edit or remove local dictation snippets from the transcript settings gear. 
 
 The settings menu also contains named offline language profiles. Selecting a profile switches the recognition language without downloading a model or starting recording. Your last language selection is remembered locally.
 
-Dewtype is offline by default. **Settings → Optional own server** can temporarily send new dictation audio and optional dictionary terms to your own OpenAI-compatible speech endpoint. This is per session, keeps the secret out of saved settings, and never sends file imports. It keeps local recognition available as fallback if the server fails. Public endpoints require HTTPS; tokens require HTTPS or loopback. The preview does not yet run server-based text cleanup.
+Dewtype is offline by default. **Settings → Optional own server** can temporarily send new dictation audio and optional dictionary terms to your own OpenAI-compatible speech endpoint. This is per session, keeps the secret out of saved settings, and never sends file imports. It keeps local recognition available as fallback if the server fails. Public endpoints require HTTPS; tokens require HTTPS or loopback. A second unchecked-by-default option can send recognized text (not saved snippets) to a cleanup model on the same server. If cleanup fails, the original recognized text remains available.
 
 Own-server QA is localhost-only and uses a synthetic clip with `desktop/qa/mock-stt.py`.

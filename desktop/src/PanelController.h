@@ -45,7 +45,7 @@ private:
     OwnServer &server_;
     QString state_{"idle"}, message_, transcript_, language_{"en"};
     QByteArray audio_, qaDevice_, uploadAudio_;
-    QString pendingLocal_;
+    QString pendingLocal_, pendingRemote_;
     std::unique_ptr<QAudioSource> source_;
     QPointer<QIODevice> captured_;
     QProcess process_, clipboard_;

@@ -90,6 +90,7 @@ int main(int argc, char **argv)
     parser.addOption({"qa-download-language", "QA only: verify this pinned download instead of English and Persian.", "language"});
     parser.addOption({"verify-download", "QA only: fetch and verify models to an explicit temporary directory."});
     parser.addOption({"qa-server-url", "QA only: send a synthetic fixture to a loopback mock.", "url"});
+    parser.addOption({"qa-server-cleanup", "QA only: request transcript cleanup from the synthetic loopback mock."});
     parser.addOption({"qa-server-expect", "QA only: expect own-server success instead of offline fallback.", "word"});
     parser.addOption({"qa-snippet-panel", "QA only: expand a synthetic phrase and capture the settings dialog.", "png"});
     parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
@@ -194,7 +195,7 @@ int main(int argc, char **argv)
         const auto url = parser.value("qa-server-url");
         if (!fixtureTest || fixture.isEmpty() || copyTest || portalTest || parser.isSet("qa-snippet-panel")
             || !QHostAddress(transcriptionEndpoint(url).host()).isLoopback()
-            || !ownServer.enable(url, "synthetic-qa", "Dewtype\nLibrary", {})) return 2;
+            || !ownServer.enable(url, "synthetic-qa", "Dewtype\nLibrary", {}, parser.isSet("qa-server-cleanup") ? QString("synthetic-cleanup") : QString())) return 2;
     }
 #endif
 #ifdef DEWTYPE_LAYER_SHELL
@@ -364,7 +365,8 @@ int main(int argc, char **argv)
                     const auto expected = parser.value("qa-server-expect");
                     const auto success = expected.isEmpty()
                         ? backend.message().contains("using offline transcript") && backend.transcript().contains("library", Qt::CaseInsensitive)
-                        : backend.message().contains("own server") && backend.transcript().contains(expected, Qt::CaseInsensitive);
+                        : (backend.message().contains("own server") || backend.message().contains("using original transcript")) &&
+                           backend.transcript().contains(expected, Qt::CaseInsensitive);
                     QTimer::singleShot(180, &app, [window, shot, success] {
                         QCoreApplication::exit(success && window->grabWindow().save(shot) ? 0 : 9);
                     });

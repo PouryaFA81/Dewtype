@@ -329,7 +329,10 @@ ApplicationWindow {
         height: Math.min(workspace.height - 28, 525)
         standardButtons: Dialog.Close
         readonly property bool editingAllowed: backend.state !== "listening" && backend.state !== "processing"
-        onClosed: { serverAddress.clear(); serverModel.clear(); serverTerms.clear(); serverToken.clear() }
+        onClosed: {
+            serverAddress.clear(); serverModel.clear(); serverTerms.clear(); serverToken.clear()
+            cleanupName.clear(); cleanOnServer.checked = false
+        }
         contentItem: ScrollView {
             id: serverScroll
             clip: true
@@ -399,6 +402,21 @@ ApplicationWindow {
                         wrapMode: TextEdit.Wrap
                     }
                 }
+                CheckBox {
+                    id: cleanOnServer
+                    visible: !ownServer.enabled
+                    enabled: serverSettings.editingAllowed
+                    text: qsTr("Send transcript for cleanup too")
+                }
+                TextField {
+                    id: cleanupName
+                    Layout.fillWidth: true
+                    visible: !ownServer.enabled && cleanOnServer.checked
+                    enabled: serverSettings.editingAllowed
+                    placeholderText: qsTr("Cleanup model name on the same server")
+                    Accessible.name: placeholderText
+                    maximumLength: 128
+                }
                 Label {
                     Layout.fillWidth: true
                     visible: ownServer.problem.length > 0
@@ -408,11 +426,13 @@ ApplicationWindow {
                 Button {
                     visible: !ownServer.enabled
                     enabled: serverSettings.editingAllowed && serverAddress.text.trim().length > 0 &&
-                             serverModel.text.trim().length > 0 && serverTerms.length <= 4096
+                             serverModel.text.trim().length > 0 && serverTerms.length <= 4096 &&
+                             (!cleanOnServer.checked || cleanupName.text.trim().length > 0)
                     text: qsTr("Enable audio upload for this session")
                     highlighted: true
                     onClicked: {
-                        if (ownServer.enable(serverAddress.text, serverModel.text, serverTerms.text, serverToken.text)) {
+                        if (ownServer.enable(serverAddress.text, serverModel.text, serverTerms.text, serverToken.text,
+                                             cleanOnServer.checked ? cleanupName.text : "")) {
                             serverToken.clear()
                             serverSettings.close()
                         }
