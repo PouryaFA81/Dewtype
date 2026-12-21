@@ -27,26 +27,47 @@ ApplicationWindow {
 
     function openDictationSettings() { dictationSettings.open() }
 
-    Dialog {
+    Popup {
         id: updateDialog
-        title: qsTr("Desktop updates")
         modal: true
+        dim: false
+        closePolicy: Popup.CloseOnEscape
         anchors.centerIn: parent
         width: Math.min(390, workspace.width - 40)
-        standardButtons: Dialog.Close
+        padding: 20
+        background: Rectangle {
+            radius: 18
+            color: theme.light ? "#f9f0e7" : "#111614"
+            border.color: theme.light ? "#ded1c5" : "#34403a"
+        }
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: 12
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Desktop updates")
+                color: workspace.ink
+                font.pixelSize: 21
+                font.weight: Font.DemiBold
+            }
             Label {
                 Layout.fillWidth: true
                 text: desktopUpdates.message
+                color: workspace.ink
                 wrapMode: Text.Wrap
-                Accessible.name: text
             }
-            ActionButton {
-                text: qsTr("Open release page")
-                glyph: "export"
-                visible: desktopUpdates.releasePage.toString() !== ""
-                onClicked: Qt.openUrlExternally(desktopUpdates.releasePage)
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                ActionButton {
+                    text: qsTr("Open release page")
+                    glyph: "export"
+                    visible: desktopUpdates.releasePage.toString() !== ""
+                    onClicked: Qt.openUrlExternally(desktopUpdates.releasePage)
+                }
+                ActionButton {
+                    text: qsTr("Close")
+                    highlighted: false
+                    onClicked: updateDialog.close()
+                }
             }
         }
     }
@@ -699,6 +720,14 @@ ApplicationWindow {
                 onClicked: preferences.open()
                 Menu {
                     id: preferences
+                    width: Math.min(260, workspace.width - 32)
+                    x: parent.width - width
+                    y: parent.height + 4
+                    background: Rectangle {
+                        radius: 14
+                        color: theme.light ? "#f9f0e7" : "#111614"
+                        border.color: theme.light ? "#ded1c5" : "#34403a"
+                    }
                     MenuItem { text: qsTr("Dictation"); onTriggered: dictationSettings.open() }
                     MenuItem { text: qsTr("Offline language profiles"); onTriggered: profileSettings.open() }
                     MenuItem { text: qsTr("Transcript settings"); onTriggered: textSettings.open() }
