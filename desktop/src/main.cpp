@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageCatalog.h"
 #include "LocalProfiles.h"
+#include "DesktopUpdates.h"
 #include "OwnServer.h"
 #include "DictationHistory.h"
 #include <QHostAddress>
@@ -309,6 +310,7 @@ int main(int argc, char **argv)
     qmlRegisterUncreatableType<TranscriptParagraphs>("Dewtype", 1, 0, "TranscriptParagraphs",
                                                    "Transcript paragraphs are owned by the workspace");
     EdgeInput edgeInput;
+    DesktopUpdates desktopUpdates;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("packs", &packs);
@@ -317,6 +319,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty("localProfiles", &localProfiles);
     engine.rootContext()->setContextProperty("ownServer", &ownServer);
     engine.rootContext()->setContextProperty("dictationHistory", &history);
+    engine.rootContext()->setContextProperty("desktopUpdates", &desktopUpdates);
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);

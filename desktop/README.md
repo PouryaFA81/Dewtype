@@ -60,3 +60,7 @@ Dewtype is offline by default. **Settings → Optional own server** can temporar
 Own-server QA is localhost-only and uses a synthetic clip with `desktop/qa/mock-stt.py`.
 
 **Local dictation history** is off by default. Enable it from settings to keep up to 200 final dictations on this device. Turning the switch off stops future saves; use Remove or Clear all history to delete earlier entries.
+
+## Desktop updates
+
+In **Transcripts → Settings → Check for updates**, Dewtype requests the public desktop version from its GitHub Pages site. It does not check in the background, send recordings or app settings, download binaries, or install updates. If a newer desktop version exists, open its release page to choose your platform. Android releases use a separate version.

@@ -28,6 +28,30 @@ ApplicationWindow {
     function openDictationSettings() { dictationSettings.open() }
 
     Dialog {
+        id: updateDialog
+        title: qsTr("Desktop updates")
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(390, workspace.width - 40)
+        standardButtons: Dialog.Close
+        contentItem: ColumnLayout {
+            spacing: 10
+            Label {
+                Layout.fillWidth: true
+                text: desktopUpdates.message
+                wrapMode: Text.Wrap
+                Accessible.name: text
+            }
+            ActionButton {
+                text: qsTr("Open release page")
+                glyph: "export"
+                visible: desktopUpdates.releasePage.toString() !== ""
+                onClicked: Qt.openUrlExternally(desktopUpdates.releasePage)
+            }
+        }
+    }
+
+    Dialog {
         id: dictationSettings
         title: qsTr("Dictation")
         modal: true
@@ -680,6 +704,12 @@ ApplicationWindow {
                     MenuItem { text: qsTr("Transcript settings"); onTriggered: textSettings.open() }
                     MenuItem { text: qsTr("Optional own server"); onTriggered: serverSettings.open() }
                     MenuItem { text: qsTr("Local dictation history"); onTriggered: historyDialog.open() }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: qsTr("Check for updates")
+                        enabled: !desktopUpdates.checking
+                        onTriggered: { desktopUpdates.check(); updateDialog.open() }
+                    }
                 }
             }
         }
