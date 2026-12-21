@@ -45,7 +45,7 @@ Window {
             ColumnLayout {
                 spacing: 0
                 Label { text: qsTr("Dewtype"); color: panel.ink; font.pixelSize: 21; font.weight: Font.DemiBold }
-                Label { text: qsTr("Offline dictation"); color: panel.subdued; font.pixelSize: 12 }
+                Label { text: ownServer.enabled ? qsTr("Own server enabled") : qsTr("Offline dictation"); color: panel.subdued; font.pixelSize: 12 }
             }
             Item { Layout.fillWidth: true }
             ToolButton {

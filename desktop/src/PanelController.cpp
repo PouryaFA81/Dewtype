@@ -2,6 +2,7 @@
 #include "LanguageCatalog.h"
 #include "PanelController.h"
 #include "TranscriptGuard.h"
+#include "OwnServer.h"
 #include <QAudioDevice>
 #include <QClipboard>
 #include <QDir>
@@ -24,8 +25,8 @@ constexpr int maxRecordingSeconds = 60;
 constexpr qsizetype maxBytes = rate * maxRecordingSeconds * 2;
 }
 
-PanelController::PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, QString fixture, QByteArray qaDevice, QObject *parent)
-    : QObject(parent), modelDir_(std::move(modelDir)), worker_(std::move(worker)), fixture_(std::move(fixture)), policy_(policy),
+PanelController::PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, OwnServer &server, QString fixture, QByteArray qaDevice, QObject *parent)
+    : QObject(parent), modelDir_(std::move(modelDir)), worker_(std::move(worker)), fixture_(std::move(fixture)), policy_(policy), server_(server),
       message_(fixture_.isEmpty() ? tr("Hold to speak") : tr("Test audio · microphone off")), qaDevice_(std::move(qaDevice))
 {
     limit_.setSingleShot(true);
@@ -35,6 +36,7 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
     connect(&limit_, &QTimer::timeout, this, &PanelController::finish);
     connect(&processingLimit_, &QTimer::timeout, this, [this] {
         if (state_ != "processing") return;
+        uploadAudio_.clear();
         setStatus("error", tr("Transcription timed out. Try a shorter recording."));
         process_.kill();
     });
@@ -45,6 +47,7 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
         audio_.clear();
         process_.closeWriteChannel();
         if (accepted != expected) {
+            uploadAudio_.clear();
             setStatus("error", tr("The speech engine could not read the recording."));
             process_.kill();
         }
@@ -53,6 +56,7 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
         processingLimit_.stop();
         if (state_ != "processing") return;
         if (status != QProcess::NormalExit || code != 0) {
+            uploadAudio_.clear();
             setStatus("error", tr("Recognition failed. Check the language pack and try again."));
             return;
         }
@@ -74,14 +78,23 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
         if (state_ == "processing") {
             processingLimit_.stop();
             audio_.clear();
+            uploadAudio_.clear();
             setStatus("error", tr("Could not start the offline speech engine."));
         }
+    });
+    connect(&server_, &OwnServer::result, this, [this](const QString &text) {
+        if (state_ != "processing" || pendingLocal_.isEmpty()) return;
+        const auto remote = policy_.dictation(text, language_).trimmed();
+        const auto fallback = std::exchange(pendingLocal_, {});
+        if (remote.isEmpty()) ready(fallback, tr("Server unavailable · using offline transcript"));
+        else ready(remote, tr("Ready to copy · own server"));
     });
 }
 
 PanelController::~PanelController()
 {
     state_ = "idle";
+    server_.cancel();
     stopCapture();
     processingLimit_.stop();
     clipboardLimit_.stop();
@@ -122,6 +135,8 @@ void PanelController::begin()
     return;
 #endif
     audio_.clear();
+    uploadAudio_.clear();
+    pendingLocal_.clear();
     level_ = 0;
     if (!fixture_.isEmpty()) {
         QFile f(fixture_);
@@ -212,6 +227,7 @@ void PanelController::finish()
         return;
     }
     const QDir models(modelDir_);
+    if (server_.enabled()) uploadAudio_ = audio_;
     process_.setProgram(worker_);
     process_.setArguments({models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(language_)->packIndex].name)),
                            models.filePath("silero_vad.onnx"), QString::fromLatin1(recognitionRoute(language_)->modelCode), "-"});
@@ -226,7 +242,10 @@ void PanelController::cancel()
     setStatus("idle", tr("Canceled."));
     stopCapture();
     processingLimit_.stop();
+    server_.cancel();
+    pendingLocal_.clear();
     audio_.clear();
+    uploadAudio_.clear();
     if (process_.state() != QProcess::NotRunning)
         process_.kill();
 }
@@ -236,6 +255,7 @@ void PanelController::collectResult()
     QJsonParseError error{};
     const auto doc = QJsonDocument::fromJson(process_.readAllStandardOutput(), &error);
     if (error.error != QJsonParseError::NoError || !doc.isObject() || !doc.object()["words"].isArray()) {
+        uploadAudio_.clear();
         setStatus("error", tr("The speech engine returned an invalid result."));
         return;
     }
@@ -245,13 +265,27 @@ void PanelController::collectResult()
         if (!result.isEmpty() && !word["join"].toBool()) result += ' ';
         result += word["text"].toString();
     }
-    result = policy_.dictation(result, language_);
-    if (result.trimmed().isEmpty()) {
+    result = policy_.dictation(result, language_).trimmed();
+    if (result.isEmpty()) {
+        uploadAudio_.clear();
         setStatus("idle", tr("No speech detected."));
         return;
     }
-    transcript_ = result.trimmed();
-    setStatus("ready", tr("Ready to copy"));
+    const bool optedIn = !uploadAudio_.isEmpty() && server_.enabled();
+    if (optedIn && server_.transcribe(uploadAudio_, language_)) {
+        uploadAudio_.clear();
+        pendingLocal_ = result;
+        setStatus("processing", tr("Sending this dictation to your server…"));
+        return;
+    }
+    uploadAudio_.clear();
+    ready(result, optedIn ? tr("Using offline transcript") : tr("Ready to copy"));
+}
+
+void PanelController::ready(QString text, QString message)
+{
+    transcript_ = std::move(text);
+    setStatus("ready", message);
 }
 
 void PanelController::copy()

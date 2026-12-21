@@ -319,6 +319,108 @@ ApplicationWindow {
             }
         }
     }
+    Dialog {
+        id: serverSettings
+        objectName: "serverSettings"
+        title: qsTr("Optional own server")
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(workspace.width - 32, 510)
+        height: Math.min(workspace.height - 28, 525)
+        standardButtons: Dialog.Close
+        readonly property bool editingAllowed: backend.state !== "listening" && backend.state !== "processing"
+        onClosed: { serverAddress.clear(); serverModel.clear(); serverTerms.clear(); serverToken.clear() }
+        contentItem: ScrollView {
+            id: serverScroll
+            clip: true
+            contentWidth: availableWidth
+            contentHeight: serverForm.implicitHeight + 8
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            ColumnLayout {
+                id: serverForm
+                width: serverScroll.availableWidth - 8
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: qsTr("Off by default. If enabled, new dictation audio and dictionary words are sent to this server after local speech detection. Imports stay offline. Closing Dewtype turns uploads off.")
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: ownServer.enabled
+                    wrapMode: Text.Wrap
+                    text: qsTr("Enabled for this session: %1").arg(ownServer.address)
+                }
+                Button {
+                    visible: ownServer.enabled
+                    enabled: serverSettings.editingAllowed
+                    text: qsTr("Stop sending audio")
+                    onClicked: ownServer.disable()
+                }
+                TextField {
+                    id: serverAddress
+                    Layout.fillWidth: true
+                    visible: !ownServer.enabled
+                    enabled: serverSettings.editingAllowed
+                    placeholderText: qsTr("Own-server HTTPS URL")
+                    Accessible.name: placeholderText
+                    inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
+                    maximumLength: 1024
+                }
+                TextField {
+                    id: serverModel
+                    Layout.fillWidth: true
+                    visible: !ownServer.enabled
+                    enabled: serverSettings.editingAllowed
+                    placeholderText: qsTr("Speech model name")
+                    Accessible.name: placeholderText
+                    maximumLength: 128
+                }
+                TextField {
+                    id: serverToken
+                    Layout.fillWidth: true
+                    visible: !ownServer.enabled
+                    enabled: serverSettings.editingAllowed
+                    placeholderText: qsTr("Bearer token (optional, not saved)")
+                    Accessible.name: placeholderText
+                    echoMode: TextInput.Password
+                    inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                    maximumLength: 2048
+                }
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 56
+                    visible: !ownServer.enabled
+                    TextArea {
+                        id: serverTerms
+                        enabled: serverSettings.editingAllowed
+                        placeholderText: qsTr("Dictionary, one word or phrase per line (optional)")
+                        Accessible.name: placeholderText
+                        wrapMode: TextEdit.Wrap
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: ownServer.problem.length > 0
+                    text: ownServer.problem
+                    wrapMode: Text.Wrap
+                }
+                Button {
+                    visible: !ownServer.enabled
+                    enabled: serverSettings.editingAllowed && serverAddress.text.trim().length > 0 &&
+                             serverModel.text.trim().length > 0 && serverTerms.length <= 4096
+                    text: qsTr("Enable audio upload for this session")
+                    highlighted: true
+                    onClicked: {
+                        if (ownServer.enable(serverAddress.text, serverModel.text, serverTerms.text, serverToken.text)) {
+                            serverToken.clear()
+                            serverSettings.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
     DropArea {
         id: dropTarget
         anchors.fill: parent
@@ -370,6 +472,7 @@ ApplicationWindow {
                     id: preferences
                     MenuItem { text: qsTr("Offline language profiles"); onTriggered: profileSettings.open() }
                     MenuItem { text: qsTr("Transcript settings"); onTriggered: textSettings.open() }
+                    MenuItem { text: qsTr("Optional own server"); onTriggered: serverSettings.open() }
                 }
             }
         }

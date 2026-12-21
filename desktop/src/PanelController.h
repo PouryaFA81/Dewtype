@@ -10,6 +10,7 @@
 #include <memory>
 
 class TranscriptPolicy;
+class OwnServer;
 
 class PanelController final : public QObject {
     Q_OBJECT
@@ -19,7 +20,7 @@ class PanelController final : public QObject {
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
     Q_PROPERTY(qreal level READ level NOTIFY changed)
 public:
-    PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
+    PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, OwnServer &server, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
     ~PanelController() override;
     QString state() const { return state_; }
     QString message() const { return message_; }
@@ -38,10 +39,13 @@ private:
     void stopCapture();
     void setStatus(const QString &state, const QString &message);
     void collectResult();
+    void ready(QString text, QString message);
     QString modelDir_, worker_, fixture_;
     const TranscriptPolicy &policy_;
+    OwnServer &server_;
     QString state_{"idle"}, message_, transcript_, language_{"en"};
-    QByteArray audio_, qaDevice_;
+    QByteArray audio_, qaDevice_, uploadAudio_;
+    QString pendingLocal_;
     std::unique_ptr<QAudioSource> source_;
     QPointer<QIODevice> captured_;
     QProcess process_, clipboard_;

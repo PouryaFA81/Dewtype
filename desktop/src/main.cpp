@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageCatalog.h"
 #include "LocalProfiles.h"
+#include "OwnServer.h"
+#include <QHostAddress>
 #include "TranscriptGuard.h"
 #include "PanelController.h"
 #include "theme.h"
@@ -87,6 +89,8 @@ int main(int argc, char **argv)
     parser.addOption({"qa-expected-word", "QA only: expected word in the media fixture.", "word"});
     parser.addOption({"qa-download-language", "QA only: verify this pinned download instead of English and Persian.", "language"});
     parser.addOption({"verify-download", "QA only: fetch and verify models to an explicit temporary directory."});
+    parser.addOption({"qa-server-url", "QA only: send a synthetic fixture to a loopback mock.", "url"});
+    parser.addOption({"qa-server-expect", "QA only: expect own-server success instead of offline fallback.", "word"});
     parser.addOption({"qa-snippet-panel", "QA only: expand a synthetic phrase and capture the settings dialog.", "png"});
     parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
 #endif
@@ -140,8 +144,9 @@ int main(int argc, char **argv)
 #endif
     const bool settingsActive = mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest;
     TranscriptPolicy policy(settingsActive);
+    OwnServer ownServer;
     LocalProfiles localProfiles(settingsActive);
-    PanelController backend(models, worker, policy, fixture, qaDevice);
+    PanelController backend(models, worker, policy, ownServer, fixture, qaDevice);
     backend.setLanguage(localProfiles.selection());
     QObject::connect(&backend, &PanelController::changed, &localProfiles, [&] { localProfiles.setLanguage(backend.language()); });
     QObject::connect(&localProfiles, &LocalProfiles::selected, &backend, [&] { backend.setLanguage(localProfiles.selection()); });
@@ -168,6 +173,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty("languageOptions", recognitionLanguages());
     engine.rootContext()->setContextProperty("textPolicy", &policy);
     engine.rootContext()->setContextProperty("localProfiles", &localProfiles);
+    engine.rootContext()->setContextProperty("ownServer", &ownServer);
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);
@@ -184,6 +190,12 @@ int main(int argc, char **argv)
 #ifdef DEWTYPE_FIXTURE_MODE
     fixtureTest = parser.isSet("verify-fixture");
     if (fixtureTest && fixture.isEmpty() && qaDevice.isEmpty()) return 2;
+    if (parser.isSet("qa-server-url")) {
+        const auto url = parser.value("qa-server-url");
+        if (!fixtureTest || fixture.isEmpty() || copyTest || portalTest || parser.isSet("qa-snippet-panel")
+            || !QHostAddress(transcriptionEndpoint(url).host()).isLoopback()
+            || !ownServer.enable(url, "synthetic-qa", "Dewtype\nLibrary", {})) return 2;
+    }
 #endif
 #ifdef DEWTYPE_LAYER_SHELL
     if (!visualPreview && !parser.isSet("windowed") && app.platformName().startsWith("wayland")) {
@@ -348,6 +360,16 @@ int main(int argc, char **argv)
                 std::fprintf(stderr, "%s\n", qPrintable(backend.message()));
                 QCoreApplication::exit(1);
             } else if (backend.state() == "ready") {
+                if (parser.isSet("qa-server-url")) {
+                    const auto expected = parser.value("qa-server-expect");
+                    const auto success = expected.isEmpty()
+                        ? backend.message().contains("using offline transcript") && backend.transcript().contains("library", Qt::CaseInsensitive)
+                        : backend.message().contains("own server") && backend.transcript().contains(expected, Qt::CaseInsensitive);
+                    QTimer::singleShot(180, &app, [window, shot, success] {
+                        QCoreApplication::exit(success && window->grabWindow().save(shot) ? 0 : 9);
+                    });
+                    return;
+                }
                 if (!snippetShot.isEmpty()) {
                     auto *workspace = window->findChild<QQuickWindow *>("transcriptWorkspace");
                     auto *dialog = workspace ? workspace->findChild<QObject *>("transcriptSettings") : nullptr;
