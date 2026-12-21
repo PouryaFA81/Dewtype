@@ -211,6 +211,114 @@ ApplicationWindow {
             }
         }
     }
+    Dialog {
+        id: profileSettings
+        objectName: "profileSettings"
+        title: qsTr("Offline language profiles")
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(workspace.width - 32, 460)
+        standardButtons: Dialog.Close
+        property int editIndex: -1
+        property string problem: ""
+        readonly property bool editingAllowed: !files.active && !packs.running &&
+            backend.state !== "listening" && backend.state !== "processing"
+        function resetForm() {
+            editIndex = -1
+            problem = ""
+            profileName.clear()
+            profileLanguage.currentIndex = profileLanguage.indexOfValue(backend.language)
+        }
+        onOpened: resetForm()
+        ColumnLayout {
+            width: profileSettings.availableWidth
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("Save a language for quick reuse in dictation or files. Selecting a profile never starts recording or downloads a model.")
+            }
+            ListView {
+                id: profilesList
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(104, count * 42)
+                clip: true
+                model: localProfiles.entries
+                ScrollBar.vertical: ScrollBar {}
+                delegate: RowLayout {
+                    required property var modelData
+                    required property int index
+                    width: profilesList.width - 12
+                    height: 42
+                    Label { text: modelData.name; elide: Text.ElideRight; Layout.fillWidth: true }
+                    ToolButton {
+                        text: qsTr("Use")
+                        Accessible.name: qsTr("Use %1").arg(modelData.name)
+                        enabled: profileSettings.editingAllowed
+                        onClicked: { localProfiles.use(index); profileSettings.close() }
+                    }
+                    ToolButton {
+                        text: qsTr("Edit")
+                        Accessible.name: qsTr("Edit %1").arg(modelData.name)
+                        enabled: profileSettings.editingAllowed
+                        onClicked: {
+                            profileSettings.editIndex = index
+                            profileName.text = modelData.name
+                            profileLanguage.currentIndex = profileLanguage.indexOfValue(modelData.language)
+                            profileName.forceActiveFocus()
+                        }
+                    }
+                    ToolButton {
+                        text: qsTr("Remove")
+                        Accessible.name: qsTr("Remove %1").arg(modelData.name)
+                        enabled: profileSettings.editingAllowed
+                        onClicked: { localProfiles.remove(index); profileSettings.resetForm() }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField {
+                    id: profileName
+                    placeholderText: qsTr("Profile name")
+                    Accessible.name: placeholderText
+                    maximumLength: 60
+                    Layout.fillWidth: true
+                    enabled: profileSettings.editingAllowed
+                }
+                ComboBox {
+                    id: profileLanguage
+                    Accessible.name: qsTr("Profile language")
+                    model: languageOptions
+                    textRole: "label"
+                    valueRole: "code"
+                    enabled: profileSettings.editingAllowed
+                }
+            }
+            Label {
+                text: profileSettings.problem
+                visible: text.length > 0
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                Button {
+                    text: profileSettings.editIndex < 0 ? qsTr("Save profile") : qsTr("Save changes")
+                    enabled: profileSettings.editingAllowed && profileName.text.trim().length > 0
+                    onClicked: {
+                        if (localProfiles.save(profileName.text, profileLanguage.currentValue, profileSettings.editIndex))
+                            profileSettings.resetForm()
+                        else
+                            profileSettings.problem = qsTr("Use a unique name. You can save up to 24 profiles.")
+                    }
+                }
+                Button {
+                    visible: profileSettings.editIndex >= 0
+                    text: qsTr("Cancel edit")
+                    onClicked: profileSettings.resetForm()
+                }
+            }
+        }
+    }
     DropArea {
         id: dropTarget
         anchors.fill: parent
@@ -256,8 +364,13 @@ ApplicationWindow {
             }
             ToolButton {
                 text: "⚙"
-                Accessible.name: qsTr("Transcript settings")
-                onClicked: textSettings.open()
+                Accessible.name: qsTr("Dewtype settings")
+                onClicked: preferences.open()
+                Menu {
+                    id: preferences
+                    MenuItem { text: qsTr("Offline language profiles"); onTriggered: profileSettings.open() }
+                    MenuItem { text: qsTr("Transcript settings"); onTriggered: textSettings.open() }
+                }
             }
         }
 

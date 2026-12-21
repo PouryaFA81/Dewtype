@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "TranscriptGuard.h"
+#include "LocalProfiles.h"
 #include <QCoreApplication>
 #include <QFile>
 #include <QTextStream>
@@ -60,6 +61,24 @@ int main(int argc, char **argv)
         reload.removeSnippet(0);
     }
     if (!TranscriptPolicy(true).snippets().isEmpty()) return 3;
+    {
+        LocalProfiles profiles(true);
+        if (profiles.selection() != "en" || !profiles.save(" French Office  ", "fr") ||
+            profiles.save("French OFFICE", "en") || profiles.save("Invalid", "xx") ||
+            !profiles.save("Persian Work", "fa") ||
+            !profiles.save("French Office", "fr", 0)) return 4;
+        profiles.use(1);
+        if (profiles.selection() != "fa") return 4;
+    }
+    {
+        LocalProfiles restored(true);
+        if (restored.selection() != "fa" || restored.entries().size() != 2) return 4;
+        restored.use(0);
+        if (restored.selection() != "fr") return 4;
+        restored.remove(0);
+        restored.remove(0);
+    }
+    if (!LocalProfiles(true).entries().isEmpty() || LocalProfiles(false).selection() != "en") return 4;
     std::printf("%d shared transcript guard checks\n", count);
     return count ? 0 : 2;
 }

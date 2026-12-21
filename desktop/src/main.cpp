@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageCatalog.h"
+#include "LocalProfiles.h"
 #include "TranscriptGuard.h"
 #include "PanelController.h"
 #include "theme.h"
@@ -82,6 +83,7 @@ int main(int argc, char **argv)
     parser.addOption({"qa-media-language", "QA only: media recognition language.", "language", "en"});
     parser.addOption({"qa-media-no-audio", "QA only: expect the selected media to contain no audio."});
     parser.addOption({"qa-media-multi", "QA only: require at least two time-ordered transcript sections."});
+    parser.addOption({"qa-media-profile", "QA only: use a local language profile and capture its settings.", "name"});
     parser.addOption({"qa-expected-word", "QA only: expected word in the media fixture.", "word"});
     parser.addOption({"qa-download-language", "QA only: verify this pinned download instead of English and Persian.", "language"});
     parser.addOption({"verify-download", "QA only: fetch and verify models to an explicit temporary directory."});
@@ -136,10 +138,16 @@ int main(int argc, char **argv)
     const auto downloadLanguage = parser.value("qa-download-language");
     if (!downloadLanguage.isEmpty() && (!downloadTest || !recognitionRoute(downloadLanguage))) return 2;
 #endif
-    TranscriptPolicy policy(mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest);
+    const bool settingsActive = mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest;
+    TranscriptPolicy policy(settingsActive);
+    LocalProfiles localProfiles(settingsActive);
     PanelController backend(models, worker, policy, fixture, qaDevice);
+    backend.setLanguage(localProfiles.selection());
+    QObject::connect(&backend, &PanelController::changed, &localProfiles, [&] { localProfiles.setLanguage(backend.language()); });
+    QObject::connect(&localProfiles, &LocalProfiles::selected, &backend, [&] { backend.setLanguage(localProfiles.selection()); });
     Theme theme;
     PackInstaller packs(models);
+    packs.setLanguage(backend.language());
     const auto path = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     const QString draft = interruptTest || resumeTest ? QDir(mediaOut).filePath("qa-draft.json")
         : mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest
@@ -159,6 +167,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty("packs", &packs);
     engine.rootContext()->setContextProperty("languageOptions", recognitionLanguages());
     engine.rootContext()->setContextProperty("textPolicy", &policy);
+    engine.rootContext()->setContextProperty("localProfiles", &localProfiles);
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);
@@ -229,7 +238,13 @@ int main(int argc, char **argv)
         if (!workspace) return 2;
         workspace->show();
         const auto language = parser.value("qa-media-language");
-        backend.setLanguage(language);
+        const auto profile = parser.value("qa-media-profile");
+        if (profile.isEmpty()) backend.setLanguage(language);
+        else {
+            if (!localProfiles.save(profile, language)) return 9;
+            localProfiles.use(0);
+            if (backend.language() != language || packs.language() != language) return 9;
+        }
         bool verified = false;
         if (interruptTest) {
             files.setKeepDraft(true);
@@ -274,13 +289,22 @@ int main(int argc, char **argv)
             }
             std::printf("%d timed paragraph(s); %lld ms of decoded source.\n", files.paragraphs()->rowCount(),
                         static_cast<long long>(files.audioMs()));
-            QTimer::singleShot(220, &app, [workspace, mediaOut] {
-                QCoreApplication::exit(workspace->grabWindow().save(QDir(mediaOut).filePath("transcript.png")) ? 0 : 6);
+            QTimer::singleShot(220, &app, [&, workspace, mediaOut, profile] {
+                if (!workspace->grabWindow().save(QDir(mediaOut).filePath("transcript.png"))) {
+                    QCoreApplication::exit(6);
+                    return;
+                }
+                if (profile.isEmpty()) { QCoreApplication::exit(0); return; }
+                auto *dialog = workspace->findChild<QObject *>("profileSettings");
+                if (!dialog || !QMetaObject::invokeMethod(dialog, "open")) { QCoreApplication::exit(9); return; }
+                QTimer::singleShot(240, &app, [workspace, mediaOut] {
+                    QCoreApplication::exit(workspace->grabWindow().save(QDir(mediaOut).filePath("profiles.png")) ? 0 : 9);
+                });
             });
         });
         QTimer::singleShot(160, &app, [&] {
             if (resumeTest) files.resume();
-            else files.start(QUrl::fromLocalFile(mediaTest), language);
+            else files.start(QUrl::fromLocalFile(mediaTest), backend.language());
         });
         QTimer::singleShot(90000, &app, [] { QCoreApplication::exit(7); });
         return app.exec();

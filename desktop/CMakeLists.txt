@@ -40,7 +40,7 @@ else()
 endif()
 
 option(DEWTYPE_FIXTURE_MODE "Allow explicit fake microphone fixture for desktop QA" OFF)
-add_executable(dewtype src/main.cpp src/PanelController.cpp src/PackInstaller.cpp src/GlobalShortcut.cpp src/FilePicker.cpp src/FileTranscription.cpp src/TranscriptExport.cpp src/TranscriptGuard.cpp src/theme.cpp src/resources.qrc "${CMAKE_CURRENT_BINARY_DIR}/ModelCatalog.h")
+add_executable(dewtype src/main.cpp src/PanelController.cpp src/PackInstaller.cpp src/GlobalShortcut.cpp src/FilePicker.cpp src/FileTranscription.cpp src/TranscriptExport.cpp src/TranscriptGuard.cpp src/LocalProfiles.cpp src/theme.cpp src/resources.qrc "${CMAKE_CURRENT_BINARY_DIR}/ModelCatalog.h")
 target_include_directories(dewtype PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(dewtype PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::Multimedia Qt6::DBus ZLIB::ZLIB)
 if(DEWTYPE_FIXTURE_MODE)
@@ -66,8 +66,9 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(dewtype-text-guard-test qa/transcript-guard.cpp src/TranscriptGuard.cpp)
-    target_include_directories(dewtype-text-guard-test PRIVATE src)
+    add_executable(dewtype-text-guard-test qa/transcript-guard.cpp src/TranscriptGuard.cpp
+        src/LocalProfiles.cpp "${CMAKE_CURRENT_BINARY_DIR}/ModelCatalog.h")
+    target_include_directories(dewtype-text-guard-test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}")
     target_link_libraries(dewtype-text-guard-test PRIVATE Qt6::Core)
     add_test(NAME shared-transcript-guard COMMAND dewtype-text-guard-test
         "${CMAKE_CURRENT_SOURCE_DIR}/../app/src/test/resources/transcript-guard.tsv")

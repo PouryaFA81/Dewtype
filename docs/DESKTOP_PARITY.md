@@ -1,0 +1,18 @@
+# Dewtype feature parity and release gates
+
+The desktop port and Android share the pinned TinyASR engine and model catalog. A feature is checked only after exercising its real platform entry point; an implementation alone is not a pass.
+
+| Android area | Desktop state | Must verify before claiming parity |
+| --- | --- | --- |
+| TinyASR packs, VAD, language hints | Fixed-language selections from Android pack catalog. English, Persian and French sampled. | Test automatic bundled language selection and multi-engine fallback; validate representative non-Latin packs per platform. |
+| Hold/tap dictation and status | Native edge panel and toggle. Synthetic audio and isolated shortcut paths passed on Omarchy. | Verify actual compositor binding and release behavior, plus Windows hotkey, scaling and no focus theft. |
+| Inserting text | Explicit copy, not system-wide input injection. | Verify copy into a clean test editor on each OS and document why Android insertion is an OS-specific exception. |
+| Files, timestamps, exports, resume | Native editable transcript, local opt-in draft and TXT/Markdown/DOCX. | Re-run unattended job, recovery and export tests on packaged Windows and Linux builds. |
+| Transcript and silence guards | TinyASR VAD and fixed-language text guard; shared Android cases. | Automatic routing/suspicion fallback and a full Android build regression still need verification. |
+| Profiles | Named fixed-language offline presets with persisted selection. | Implement explicitly selected own-server STT and language preferences; no automatic upload or domain redirects. |
+| Dictionary, cleanup, writing styles and snippets | Local dictation snippets. Android dictionary words shape server STT/LLM prompts, not TinyASR. | Verify user-supplied dictionary through an isolated mock server, optional cleanup with local fallback, and language/style settings without uploads until enabled. |
+| History and backup | An opt-in single file draft, not dictation history or settings backup. | Provide explicit local history retention/deletion and compatible backup with secrets excluded. |
+| Bubble, Quick Settings tile, selected-text commands | Native desktop edge panel/shortcuts instead of Android's bubble/tile. | Decide supported platform-native equivalents; no wider accessibility grant or hidden capture. |
+| Input, audio tuning and appearance | Limited mic defaults and edge/still/solid switches; motion tested on Omarchy. | Verify device choice, visible permission failures, text magnification, multi-monitor and keyboard navigation on shipped builds. |
+
+Meeting/class file transcription is already covered by local media import. Live capture, larger model options and subtitle translation remain later work. Do not claim them or cross-platform parity on the website until tested.

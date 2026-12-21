@@ -36,3 +36,5 @@ The QA build can run `--qa-media FILE --qa-media-output TEMP_DIRECTORY` with syn
 The transcript settings gear lets you turn off repeat and stray-script filtering for mixed-language text. It applies to new recognition only; it never edits an existing transcript. The Android and desktop guard tests use a common set of synthetic cases. Run the desktop checks with `ctest --test-dir /tmp/dewtype-build --output-on-failure`.
 
 Add, edit or remove local dictation snippets from the transcript settings gear. They expand whole spoken phrases after recognition, never modify file transcripts, and do not leave the device.
+
+The settings menu also contains named offline language profiles. Selecting a profile switches the recognition language without downloading a model or starting recording. Your last language selection is remembered locally.
