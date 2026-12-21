@@ -25,6 +25,10 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#ifdef Q_OS_WIN
+#include <QCursor>
+#include <QScreen>
+#endif
 #include <QStandardPaths>
 #include <QTimer>
 #include <cstdio>
@@ -263,6 +267,18 @@ int main(int argc, char **argv)
         }
     });
 
+#ifdef Q_OS_WIN
+    if (!visualPreview && !parser.isSet("windowed")) {
+        window->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus);
+        const auto *screen = QGuiApplication::screenAt(QCursor::pos());
+        if (!screen) screen = QGuiApplication::primaryScreen();
+        if (screen) {
+            const QRect bounds = screen->availableGeometry();
+            window->setPosition(side == "left" ? bounds.left() + 16 : bounds.right() - window->width() - 15,
+                qMax(bounds.top(), bounds.center().y() - window->height() / 2));
+        }
+    }
+#endif
     if (!downloadTest && mediaTest.isEmpty()) window->show();
 #ifdef DEWTYPE_FIXTURE_MODE
     if (!mediaTest.isEmpty()) {

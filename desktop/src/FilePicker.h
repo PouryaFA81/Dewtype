@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include <QDBusMessage>
 #include <QObject>
+#ifndef Q_OS_WIN
+#include <QDBusMessage>
+#endif
 #include <QString>
 #include <QTimer>
 #include <QUrl>
@@ -22,8 +24,10 @@ signals:
     void changed();
     void opened(const QUrl &path);
     void saved(const QUrl &path);
+#ifndef Q_OS_WIN
 private slots:
     void response(uint code, const QVariantMap &results, const QDBusMessage &message);
+#endif
 private:
     void choose(const QString &extension);
     void clear(bool cancel, const QString &error = {});

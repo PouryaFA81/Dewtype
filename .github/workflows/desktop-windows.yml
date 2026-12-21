@@ -1,0 +1,95 @@
+name: Dewtype Desktop - Windows build
+on:
+  push:
+    branches: [work/dewtype-desktop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      VCPKG_DEFAULT_TRIPLET: x64-windows
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia qtshadertools
+          cache: true
+      - name: Prepare the x64 toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1-x86_64-pc-windows-msvc --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc" >> $env:GITHUB_ENV
+          vcpkg install zlib:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and run regression tests
+        shell: pwsh
+        run: |
+          cmake -S desktop -B build-desktop -G "Visual Studio 17 2022" -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DDEWTYPE_FIXTURE_MODE=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-desktop --config Release --parallel 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build-desktop --build-config Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Bundle testable release and isolated fixture builds
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = (Resolve-Path desktop/src).Path
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual Studio runtime not found' }
+          $crt = Get-ChildItem (Join-Path $vs 'VC/Redist/MSVC') -Directory |
+                 Sort-Object Name -Descending |
+                 ForEach-Object { Join-Path $_.FullName 'x64/Microsoft.VC143.CRT' } |
+                 Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$crt) { throw 'Redistributable x64 C++ runtime not found' }
+          function Stage-Build([string]$Name) {
+            $dest = (New-Item "stage/$Name" -ItemType Directory -Force).FullName
+            Copy-Item build-desktop/Release/dewtype.exe,build-desktop/Release/dewtype-recognize.exe $dest
+            Copy-Item (Join-Path $crt '*.dll') $dest
+            $zlib = Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows/bin/zlib1.dll'
+            Copy-Item $zlib $dest
+            & windeployqt --release --qmldir "$src" --dir "$dest" --no-compiler-runtime (Join-Path $dest 'dewtype.exe')
+            if ($LASTEXITCODE -ne 0) { throw 'Qt deployment failed' }
+            if (!(Test-Path (Join-Path $dest 'platforms/qwindows.dll'))) { throw 'Missing Windows QPA plugin' }
+            Copy-Item LICENSE,NOTICE,desktop/WINDOWS_TEST_BUILD.md $dest
+            $sha = (Get-FileHash (Join-Path $dest 'dewtype.exe') -Algorithm SHA256).Hash
+            "$sha  dewtype.exe" | Set-Content -Encoding ascii (Join-Path $dest 'APP-SHA256.txt')
+            $env:GITHUB_SHA | Set-Content -Encoding ascii (Join-Path $dest 'SOURCE-COMMIT.txt')
+            Compress-Archive -Path $dest -DestinationPath "$Name.zip"
+            $sha = (Get-FileHash "$Name.zip" -Algorithm SHA256).Hash
+            "$sha  $Name.zip" | Set-Content -Encoding ascii "$Name.zip.sha256"
+          }
+          Stage-Build 'Dewtype-windows-x64-candidate'
+          cmake -S desktop -B build-desktop -DDEWTYPE_FIXTURE_MODE=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-desktop --config Release --parallel 3 --target dewtype
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Stage-Build 'Dewtype-windows-x64-fixture-QA'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Dewtype-windows-x64-build-only
+          path: |
+            Dewtype-windows-x64-candidate.zip
+            Dewtype-windows-x64-candidate.zip.sha256
+            Dewtype-windows-x64-fixture-QA.zip
+            Dewtype-windows-x64-fixture-QA.zip.sha256
+          if-no-files-found: error
+          retention-days: 7

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FilePicker.h"
+#ifndef Q_OS_WIN
 #include <QDBusConnection>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#endif
 #include <QGuiApplication>
 #include <QUuid>
 #include <QWindow>
@@ -16,11 +18,13 @@
 #include <array>
 #endif
 
+#ifndef Q_OS_WIN
 namespace {
 const QString portal = QStringLiteral("org.freedesktop.portal.Desktop");
 const QString desktop = QStringLiteral("/org/freedesktop/portal/desktop");
 const QString requestInterface = QStringLiteral("org.freedesktop.portal.Request");
 }
+#endif
 
 FilePicker::FilePicker(QObject *parent) : QObject(parent)
 {
@@ -57,7 +61,11 @@ void FilePicker::choose(const QString &ext)
     choose.lpstrDefExt = save ? extNative.c_str() : nullptr;
     choose.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST
         | (save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST);
-    if (save ? GetSaveFileNameW(&choose) : GetOpenFileNameW(&choose)) {
+    request_ = QStringLiteral("native");
+    emit changed();
+    const bool accepted = save ? GetSaveFileNameW(&choose) : GetOpenFileNameW(&choose);
+    request_.clear();
+    if (accepted) {
         const auto url = QUrl::fromLocalFile(QString::fromWCharArray(file.data()));
         if (save) emit saved(url); else emit opened(url);
     } else if (CommDlgExtendedError() != 0) {
@@ -102,15 +110,21 @@ void FilePicker::clear(bool cancel, const QString &error)
 {
     deadline_.stop();
     error_ = error;
+#ifndef Q_OS_WIN
     if (!request_.isEmpty()) {
         const auto old = std::exchange(request_, QString());
         auto bus = QDBusConnection::sessionBus();
         bus.disconnect(portal, old, requestInterface, "Response", this, SLOT(response(uint,QVariantMap,QDBusMessage)));
         if (cancel) bus.send(QDBusMessage::createMethodCall(portal, old, requestInterface, "Close"));
     }
+#else
+    Q_UNUSED(cancel);
+    request_.clear();
+#endif
     emit changed();
 }
 
+#ifndef Q_OS_WIN
 void FilePicker::response(uint code, const QVariantMap &results, const QDBusMessage &message)
 {
     if (message.path() != request_) return;
@@ -126,3 +140,4 @@ void FilePicker::response(uint code, const QVariantMap &results, const QDBusMess
     if (save) emit saved(url);
     else emit opened(url);
 }
+#endif
