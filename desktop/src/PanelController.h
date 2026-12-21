@@ -34,6 +34,7 @@ public:
     Q_INVOKABLE void copy();
 signals:
     void changed();
+    void dictated(const QString &text);
 private:
     void drainCapture();
     void stopCapture();

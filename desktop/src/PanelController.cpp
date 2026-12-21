@@ -303,6 +303,7 @@ void PanelController::ready(QString text, QString message)
 {
     transcript_ = std::move(text);
     setStatus("ready", message);
+    emit dictated(transcript_);
 }
 
 void PanelController::copy()

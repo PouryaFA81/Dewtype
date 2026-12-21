@@ -11,7 +11,7 @@ The desktop port and Android share the pinned TinyASR engine and model catalog. 
 | Transcript and silence guards | TinyASR VAD and fixed-language text guard; shared Android cases. | Automatic routing/suspicion fallback and a full Android build regression still need verification. |
 | Profiles | Named offline presets with persisted selection; separately enabled session-only own-server dictation passed a localhost mock. | Recheck privacy UX, TLS, and fallback on packaged builds; richer Android authentication/profile formats and server-backed files are still different. |
 | Dictionary, cleanup, writing styles and snippets | Local dictation snippets and optional dictionary prompts and transcript cleanup on the explicitly selected own server. TinyASR remains unchanged. | Verify packaged TLS and failure behavior, additional writing styles, and Android dictionary/settings interchange. |
-| History and backup | An opt-in single file draft, not dictation history or settings backup. | Provide explicit local history retention/deletion and compatible backup with secrets excluded. |
+| History and backup | Optional on-device history for up to 200 final dictations, plus a separate opt-in file draft. | Verify packaged history cleanup and design compatible settings backup with secrets excluded. |
 | Bubble, Quick Settings tile, selected-text commands | Native desktop edge panel/shortcuts instead of Android's bubble/tile. | Decide supported platform-native equivalents; no wider accessibility grant or hidden capture. |
 | Input, audio tuning and appearance | Limited mic defaults and edge/still/solid switches; motion tested on Omarchy. | Verify device choice, visible permission failures, text magnification, multi-monitor and keyboard navigation on shipped builds. |
 

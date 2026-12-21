@@ -42,3 +42,5 @@ The settings menu also contains named offline language profiles. Selecting a pro
 Dewtype is offline by default. **Settings → Optional own server** can temporarily send new dictation audio and optional dictionary terms to your own OpenAI-compatible speech endpoint. This is per session, keeps the secret out of saved settings, and never sends file imports. It keeps local recognition available as fallback if the server fails. Public endpoints require HTTPS; tokens require HTTPS or loopback. A second unchecked-by-default option can send recognized text (not saved snippets) to a cleanup model on the same server. If cleanup fails, the original recognized text remains available.
 
 Own-server QA is localhost-only and uses a synthetic clip with `desktop/qa/mock-stt.py`.
+
+**Local dictation history** is off by default. Enable it from settings to keep up to 200 final dictations on this device. Turning the switch off stops future saves; use Remove or Clear all history to delete earlier entries.

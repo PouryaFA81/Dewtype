@@ -2,7 +2,9 @@
 #include "LanguageCatalog.h"
 #include "LocalProfiles.h"
 #include "OwnServer.h"
+#include "DictationHistory.h"
 #include <QHostAddress>
+#include <QTemporaryDir>
 #include "TranscriptGuard.h"
 #include "PanelController.h"
 #include "theme.h"
@@ -92,6 +94,7 @@ int main(int argc, char **argv)
     parser.addOption({"qa-server-url", "QA only: send a synthetic fixture to a loopback mock.", "url"});
     parser.addOption({"qa-server-cleanup", "QA only: request transcript cleanup from the synthetic loopback mock."});
     parser.addOption({"qa-server-expect", "QA only: expect own-server success instead of offline fallback.", "word"});
+    parser.addOption({"qa-history-panel", "QA only: save the synthetic dictation in an isolated directory and capture the history dialog.", "png"});
     parser.addOption({"qa-snippet-panel", "QA only: expand a synthetic phrase and capture the settings dialog.", "png"});
     parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
 #endif
@@ -155,6 +158,21 @@ int main(int argc, char **argv)
     PackInstaller packs(models);
     packs.setLanguage(backend.language());
     const auto path = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    QString historyPath = settingsActive ? QDir(path).filePath("dictation-history.json") : QString();
+    bool qaHistory = false;
+#ifdef DEWTYPE_FIXTURE_MODE
+    std::unique_ptr<QTemporaryDir> qaHistoryDir;
+    if (parser.isSet("qa-history-panel")) {
+        if (fixture.isEmpty() || !parser.isSet("verify-fixture") || copyTest || portalTest ||
+            parser.isSet("qa-snippet-panel") || parser.isSet("qa-server-url")) return 2;
+        qaHistoryDir = std::make_unique<QTemporaryDir>();
+        if (!qaHistoryDir->isValid()) return 2;
+        historyPath = qaHistoryDir->filePath("synthetic-history.json");
+        qaHistory = true;
+    }
+#endif
+    DictationHistory history(historyPath, qaHistory, settingsActive);
+    QObject::connect(&backend, &PanelController::dictated, &history, &DictationHistory::add);
     const QString draft = interruptTest || resumeTest ? QDir(mediaOut).filePath("qa-draft.json")
         : mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest
             ? QDir(path).filePath("transcript-draft.json") : QString();
@@ -175,6 +193,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty("textPolicy", &policy);
     engine.rootContext()->setContextProperty("localProfiles", &localProfiles);
     engine.rootContext()->setContextProperty("ownServer", &ownServer);
+    engine.rootContext()->setContextProperty("dictationHistory", &history);
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);
@@ -369,6 +388,28 @@ int main(int argc, char **argv)
                            backend.transcript().contains(expected, Qt::CaseInsensitive);
                     QTimer::singleShot(180, &app, [window, shot, success] {
                         QCoreApplication::exit(success && window->grabWindow().save(shot) ? 0 : 9);
+                    });
+                    return;
+                }
+                if (qaHistory) {
+                    const auto historyShot = parser.value("qa-history-panel");
+                    QTimer::singleShot(0, &app, [&, historyShot, shot] {
+                        auto *workspace = window->findChild<QQuickWindow *>("transcriptWorkspace");
+                        auto *dialog = workspace ? workspace->findChild<QObject *>("historyDialog") : nullptr;
+                        if (!dialog || history.entries().size() != 1 || !QFileInfo::exists(historyPath)) {
+                            QCoreApplication::exit(9);
+                            return;
+                        }
+                        workspace->show();
+                        if (!QMetaObject::invokeMethod(dialog, "open")) { QCoreApplication::exit(9); return; }
+                        QTimer::singleShot(260, &app, [&, workspace, shot, historyShot] {
+                            if (!window->grabWindow().save(shot) || !workspace->grabWindow().save(historyShot)) {
+                                QCoreApplication::exit(9);
+                                return;
+                            }
+                            history.clear();
+                            QCoreApplication::exit(QFileInfo::exists(historyPath) ? 9 : 0);
+                        });
                     });
                     return;
                 }

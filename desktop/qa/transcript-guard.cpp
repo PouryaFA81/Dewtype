@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "TranscriptGuard.h"
 #include "LocalProfiles.h"
+#include "DictationHistory.h"
 #include <QCoreApplication>
 #include <QFile>
 #include <QTextStream>
@@ -79,6 +80,25 @@ int main(int argc, char **argv)
         restored.remove(0);
     }
     if (!LocalProfiles(true).entries().isEmpty() || LocalProfiles(false).selection() != "en") return 4;
+    const auto historyPath = settings.filePath("history.json");
+    {
+        DictationHistory local(historyPath);
+        local.add("not recorded by default");
+        if (QFile::exists(historyPath)) return 5;
+        local.setEnabled(true);
+        local.add("synthetic first");
+        local.add(QStringLiteral("نمونهٔ فارسی"));
+        if (local.entries().size() != 2 || !local.problem().isEmpty()) return 5;
+    }
+    {
+        DictationHistory local(historyPath);
+        if (local.enabled() || local.entries().size() != 2 ||
+            local.entries().at(0).toMap().value("text").toString() != QStringLiteral("نمونهٔ فارسی")) return 5;
+        local.remove(1);
+        if (local.entries().size() != 1) return 5;
+        local.clear();
+        if (QFile::exists(historyPath) || !local.entries().isEmpty()) return 5;
+    }
     std::printf("%d shared transcript guard checks\n", count);
     return count ? 0 : 2;
 }

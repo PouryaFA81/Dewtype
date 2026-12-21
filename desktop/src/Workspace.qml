@@ -441,6 +441,82 @@ ApplicationWindow {
             }
         }
     }
+    Dialog {
+        id: historyDialog
+        objectName: "historyDialog"
+        title: qsTr("Local dictation history")
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(workspace.width - 32, 560)
+        height: Math.min(workspace.height - 28, 510)
+        standardButtons: Dialog.Close
+        ColumnLayout {
+            anchors.fill: parent
+            CheckBox {
+                text: qsTr("Keep future dictations on this device")
+                checked: dictationHistory.enabled
+                onToggled: dictationHistory.enabled = checked
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: dictationHistory.problem || qsTr("Keeps up to 200 final dictations. Turning this off stops saving new entries; it does not erase old ones.")
+            }
+            ListView {
+                id: savedDictations
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: dictationHistory.entries
+                spacing: 6
+                ScrollBar.vertical: ScrollBar {}
+                delegate: ColumnLayout {
+                    required property int index
+                    required property var modelData
+                    width: savedDictations.width - 16
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label {
+                            text: new Date(modelData.timeMillis).toLocaleString()
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                        }
+                        ToolButton { text: qsTr("Remove"); onClicked: dictationHistory.remove(index) }
+                    }
+                    TextArea {
+                        Layout.fillWidth: true
+                        text: modelData.text
+                        readOnly: true
+                        selectByMouse: true
+                        wrapMode: TextEdit.Wrap
+                    }
+                }
+                Label {
+                    anchors.centerIn: parent
+                    visible: savedDictations.count === 0
+                    text: qsTr("No saved dictations")
+                }
+            }
+            Button {
+                text: qsTr("Clear all history")
+                enabled: savedDictations.count > 0 || dictationHistory.problem.length > 0
+                onClicked: clearDictations.open()
+            }
+        }
+    }
+    Dialog {
+        id: clearDictations
+        title: qsTr("Clear all saved dictations?")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            text: qsTr("This permanently removes the saved dictations from this device. File transcripts are not affected.")
+            width: Math.min(workspace.width - 100, 330)
+            wrapMode: Text.Wrap
+        }
+        onAccepted: dictationHistory.clear()
+    }
     DropArea {
         id: dropTarget
         anchors.fill: parent
@@ -493,6 +569,7 @@ ApplicationWindow {
                     MenuItem { text: qsTr("Offline language profiles"); onTriggered: profileSettings.open() }
                     MenuItem { text: qsTr("Transcript settings"); onTriggered: textSettings.open() }
                     MenuItem { text: qsTr("Optional own server"); onTriggered: serverSettings.open() }
+                    MenuItem { text: qsTr("Local dictation history"); onTriggered: historyDialog.open() }
                 }
             }
         }
