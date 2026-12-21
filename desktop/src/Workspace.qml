@@ -25,6 +25,75 @@ ApplicationWindow {
     property bool dirty: false
     property url pendingSource
 
+    function openDictationSettings() { dictationSettings.open() }
+
+    Dialog {
+        id: dictationSettings
+        title: qsTr("Dictation")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Close
+        ColumnLayout {
+            width: Math.min(360, workspace.width - 100)
+            spacing: 8
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: compositorShortcuts
+                      ? qsTr("Hold Right Super to talk. Right Super + Space starts or stops dictation.")
+                      : qsTr("Choose a language for offline dictation.")
+            }
+            ComboBox {
+                Layout.fillWidth: true
+                model: [{code: "auto", label: qsTr("Auto: English / Persian")}].concat(Array.from(languageOptions))
+                textRole: "label"
+                valueRole: "code"
+                currentIndex: backend.autoDetect ? 0 : backend.languageIndex + 1
+                enabled: !packs.running && backend.state !== "listening" && backend.state !== "processing"
+                Accessible.name: qsTr("Dictation language")
+                onActivated: {
+                    backend.autoDetect = currentValue === "auto"
+                    if (!backend.autoDetect) backend.language = currentValue
+                }
+            }
+            CheckBox {
+                visible: compositorShortcuts
+                text: qsTr("Paste after dictating with a shortcut")
+                checked: backend.autoPaste
+                onToggled: backend.autoPaste = checked
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: packs.problem || (packs.running ? qsTr("Downloading verified models…") : backend.message)
+            }
+            RowLayout {
+                Button {
+                    text: packs.running ? qsTr("Cancel download") : !packs.installed ? qsTr("Download")
+                        : backend.state === "listening" ? qsTr("Finish") : qsTr("Start")
+                    enabled: backend.state !== "processing"
+                    onClicked: {
+                        if (packs.running) packs.cancel()
+                        else if (!packs.installed) packs.download()
+                        else if (backend.state === "listening") backend.finish()
+                        else backend.begin()
+                    }
+                }
+                Button { text: qsTr("Copy text"); enabled: backend.transcript.length > 0; onClicked: backend.copy() }
+            }
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 96
+                TextArea {
+                    readOnly: true
+                    wrapMode: TextEdit.Wrap
+                    placeholderText: qsTr("Your latest transcript")
+                    text: backend.transcript
+                }
+            }
+        }
+    }
+
     function openSource(file) {
         if (files.active) return
         if (dirty || paragraphs.count > 0) {
@@ -566,6 +635,7 @@ ApplicationWindow {
                 onClicked: preferences.open()
                 Menu {
                     id: preferences
+                    MenuItem { text: qsTr("Dictation"); onTriggered: dictationSettings.open() }
                     MenuItem { text: qsTr("Offline language profiles"); onTriggered: profileSettings.open() }
                     MenuItem { text: qsTr("Transcript settings"); onTriggered: textSettings.open() }
                     MenuItem { text: qsTr("Optional own server"); onTriggered: serverSettings.open() }

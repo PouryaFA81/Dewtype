@@ -9,9 +9,10 @@ Window {
     property bool previewing: false
     property bool suppressHover: false
     readonly property bool expanded: !compactEdge || pinned || previewing
-    readonly property int railWidth: 30
-    width: compactEdge ? 328 + railWidth : 328
-    height: globalShortcut.available || compositorShortcuts ? 370 : 330
+    readonly property int railWidth: 28
+    readonly property int railHeight: 72
+    width: compactEdge ? 106 : 328
+    height: compactEdge ? 410 : globalShortcut.available || compositorShortcuts ? 370 : 330
     onExpandedChanged: edgeInput.showPanel(expanded)
     visible: false
     title: qsTr("Dewtype")
@@ -38,63 +39,36 @@ Window {
         anchors.fill: parent
         HoverHandler {
             onHoveredChanged: {
-                if (hovered) hidePreview.stop()
+                if (hovered) {
+                    hidePreview.stop()
+                    if (compactEdge && !panel.suppressHover) panel.previewing = true
+                }
                 else if (compactEdge) hidePreview.restart()
             }
         }
     }
 
-    Rectangle {
-        id: rail
+    EdgeMenu {
+        anchors.fill: parent
         visible: compactEdge
-        x: leftEdge ? 0 : panel.width - width
-        anchors.verticalCenter: parent.verticalCenter
-        width: panel.railWidth
-        height: 74
-        radius: 13
-        color: theme.light ? "#f6eee6" : "#171014"
-        border.width: 1
-        border.color: panel.busy ? theme.accent : panel.line
-
-        HoverHandler {
-            id: railHover
-            onHoveredChanged: if (hovered && !panel.suppressHover) panel.previewing = true
-        }
-        ToolButton {
-            anchors.fill: parent
-            Accessible.name: panel.pinned ? qsTr("Minimize Dewtype") : qsTr("Pin Dewtype open")
-            onClicked: {
-                if (panel.pinned) panel.minimizePanel()
-                else panel.pinned = true
-            }
-            contentItem: Item {
-                Image {
-                    anchors.centerIn: parent
-                    width: 21; height: 21
-                    source: "qrc:/dewtype.svg"
-                    Accessible.ignored: true
-                }
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 8
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 5; height: 5; radius: 3
-                    visible: panel.busy || backend.state === "ready" || backend.state === "error"
-                    color: panel.busy ? theme.accent : backend.state === "error" ? "#cb625a" : panel.subdued
-                }
-            }
-        }
+        expanded: panel.expanded
+        pinned: panel.pinned
+        listening: panel.listening
+        processing: panel.processing
+        onTogglePin: panel.pinned ? panel.minimizePanel() : panel.pinned = true
+        onSettings: { workspace.show(); workspace.requestActivate(); workspace.openDictationSettings() }
     }
 
     function minimizePanel() {
         hidePreview.stop()
-        suppressHover = railHover.hovered
+        suppressHover = true
+        hidePreview.restart()
         previewing = false
         pinned = false
     }
 
     Item {
-        visible: panel.expanded
+        visible: !compactEdge
         width: 328
         height: parent.height
         x: compactEdge && leftEdge ? panel.railWidth : 0
@@ -238,7 +212,7 @@ Window {
             visible: globalShortcut.available || compositorShortcuts
             Label {
                 Layout.fillWidth: true
-                text: compositorShortcuts ? qsTr("Hold Right Alt to talk · Right Alt + Space to start / stop")
+                text: compositorShortcuts ? qsTr("Hold Right Super to talk · Right Super + Space to start / stop")
                       : globalShortcut.status.length ? globalShortcut.status : qsTr("Set a system-wide hold shortcut.")
                 color: panel.subdued
                 wrapMode: Text.Wrap

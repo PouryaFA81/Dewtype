@@ -55,8 +55,8 @@ public:
         if (!window_) return;
         // Keep the layer's coordinates stable across hover. An unchanging tab
         // position avoids stale local click coordinates after a Wayland resize.
-        constexpr int railWidth = 30;
-        constexpr int railHeight = 74;
+        const int railWidth = window_->property("railWidth").toInt();
+        const int railHeight = window_->property("railHeight").toInt();
         window_->setMask(expanded ? QRegion() : QRegion(left_ ? 0 : window_->width() - railWidth,
             (window_->height() - railHeight) / 2, railWidth, railHeight));
     }
@@ -66,14 +66,22 @@ private:
 };
 
 namespace {
-const QString socketName = QStringLiteral("dewtype-desktop-actions-v1");
+QString actionSocket()
+{
+#ifdef Q_OS_LINUX
+    // Keep each Wayland session's control socket private to that runtime.
+    const auto runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (!runtime.isEmpty()) return QDir(runtime).filePath("dewtype-desktop-actions-v1");
+#endif
+    return QStringLiteral("dewtype-desktop-actions-v1");
+}
 int sendAction(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const auto action = app.arguments().value(2).toLatin1();
     if (action != "press" && action != "release" && action != "cancel" && action != "toggle" && action != "show" && action != "status" && action != "panel-status") return 2;
     QLocalSocket client;
-    client.connectToServer(socketName);
+    client.connectToServer(actionSocket());
     if (!client.waitForConnected(750)) return 1;
     if (client.write(action + '\n') < 0) return 1;
     client.flush();
@@ -110,6 +118,8 @@ int main(int argc, char **argv)
     parser.addOption({"solid", "Disable the translucent panel surface."});
     parser.addOption({"windowed", "Open as a normal window instead of an edge panel."});
 #ifdef DEWTYPE_FIXTURE_MODE
+    parser.addOption({"qa-live-paste", "QA only: paste synthetic audio only into a dedicated Dewtype QA field."});
+    parser.addOption({"qa-edge-shot", "QA only: render the edge strip alone to PNG.", "png"});
     parser.addOption({"qa-auto", "QA only: auto-detect English/Persian."});
     parser.addOption({"fixture", "QA only: use a local raw PCM fixture instead of the microphone.", "file"});
     parser.addOption({"verify-copy", "QA only: copy synthetic transcription to an isolated compositor clipboard."});
@@ -152,6 +162,8 @@ int main(int argc, char **argv)
     QString fixture;
     QByteArray qaDevice;
     bool portalTest = false;
+    bool syntheticPaste = false;
+    QString edgeShot;
     bool windowsHotkeyTest = false;
     bool downloadTest = false;
     [[maybe_unused]] bool copyTest = false;
@@ -159,6 +171,9 @@ int main(int argc, char **argv)
     [[maybe_unused]] bool interruptTest = false, resumeTest = false;
 #ifdef DEWTYPE_FIXTURE_MODE
     fixture = parser.value("fixture");
+    syntheticPaste = parser.isSet("qa-live-paste");
+    edgeShot = parser.value("qa-edge-shot");
+    if ((syntheticPaste || !edgeShot.isEmpty()) && fixture.isEmpty()) return 2;
 #ifdef Q_OS_WIN
     windowsHotkeyTest = parser.isSet("qa-win-hotkey-copy");
     if (windowsHotkeyTest && (fixture.isEmpty() || !parser.isSet("verify-fixture") ||
@@ -200,6 +215,7 @@ int main(int argc, char **argv)
     PanelController backend(models, worker, policy, ownServer, fixture, qaDevice);
     backend.setLanguage(localProfiles.selection());
     if (settingsActive) {
+        backend.setAutoPaste(QSettings().value("autoPasteShortcut", true).toBool());
         const QDir dir(models);
         const bool bilingual = QFileInfo(dir.filePath("en-fa.tzf")).isFile() &&
             QFileInfo(dir.filePath("en-ru-uk.tzf")).isFile();
@@ -241,11 +257,16 @@ int main(int argc, char **argv)
     QObject::connect(&shortcut, &GlobalShortcut::released, &backend, &PanelController::finish);
     QObject::connect(&shortcut, &GlobalShortcut::interrupted, &backend, &PanelController::cancel);
     bool savedAutoDetect = backend.autoDetect();
+    bool savedAutoPaste = backend.autoPaste();
     QObject::connect(&backend, &PanelController::changed, &packs, [&] {
         packs.setLanguage(backend.autoDetect() ? QStringLiteral("auto") : backend.language());
         if (settingsActive && savedAutoDetect != backend.autoDetect()) {
             savedAutoDetect = backend.autoDetect();
             QSettings().setValue("autoDetectDictation", savedAutoDetect);
+        }
+        if (settingsActive && savedAutoPaste != backend.autoPaste()) {
+            savedAutoPaste = backend.autoPaste();
+            QSettings().setValue("autoPasteShortcut", savedAutoPaste);
         }
     });
 
@@ -277,7 +298,7 @@ int main(int argc, char **argv)
         && false
 #endif
         ;
-    engine.rootContext()->setContextProperty("compactEdge", compactEdge);
+    engine.rootContext()->setContextProperty("compactEdge", compactEdge || !edgeShot.isEmpty());
     engine.rootContext()->setContextProperty("edgeInput", &edgeInput);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
@@ -311,13 +332,13 @@ int main(int argc, char **argv)
 #endif
     QLocalServer server;
     server.setSocketOptions(QLocalServer::UserAccessOption);
-    if (parser.isSet("compositor-commands") && !visualPreview && !fixtureTest && !downloadTest && !server.listen(socketName)) {
+    if (parser.isSet("compositor-commands") && !visualPreview && !fixtureTest && !downloadTest && !server.listen(actionSocket())) {
         // A crash may leave a Unix socket on disk; remove only after proving the name refuses connections.
         QLocalSocket check;
-        check.connectToServer(socketName);
+        check.connectToServer(actionSocket());
         const bool connected = check.waitForConnected(300);
         if (connected || check.error() != QLocalSocket::ConnectionRefusedError
-            || !QLocalServer::removeServer(socketName) || !server.listen(socketName)) {
+            || !QLocalServer::removeServer(actionSocket()) || !server.listen(actionSocket())) {
             std::fputs("Dewtype action socket is already in use or unavailable.\n", stderr);
             return 1;
         }
@@ -325,9 +346,23 @@ int main(int argc, char **argv)
     enum class Recording { None, Hold, Toggle };
     Recording recording = Recording::None;
     bool copyOnReady = false;
+    QString targetWindow;
+    auto startHotkey = [&](Recording mode) {
+        if (backend.state() == "processing" || backend.state() == "listening") return;
+        const auto target = backend.autoPaste() && (fixture.isEmpty() || syntheticPaste)
+                          ? PanelController::pasteTarget(syntheticPaste) : QString();
+        backend.begin();
+        if (backend.state() == "listening") {
+            recording = mode;
+            copyOnReady = true;
+            targetWindow = target;
+        }
+    };
     QObject::connect(&backend, &PanelController::dictated, &app, [&] {
-        if (copyOnReady && fixture.isEmpty()) backend.copy();
+        if (copyOnReady && (fixture.isEmpty() || (syntheticPaste && !targetWindow.isEmpty())))
+            backend.copyForShortcut(targetWindow, syntheticPaste);
         copyOnReady = false;
+        targetWindow.clear();
     });
     QObject::connect(&backend, &PanelController::changed, &app, [&] {
         if (backend.state() != "listening") recording = Recording::None;
@@ -342,17 +377,13 @@ int main(int argc, char **argv)
                 if (!client->canReadLine()) return;
                 const auto command = client->readLine(24).trimmed();
                 if (command == "press" && backend.state() != "listening") {
-                    backend.begin();
-                    if (backend.state() == "listening") { recording = Recording::Hold; copyOnReady = true; }
+                    startHotkey(Recording::Hold);
                 } else if (command == "release" && recording == Recording::Hold) {
                     backend.finish();
                 } else if (command == "toggle") {
                     if (recording == Recording::Hold) recording = Recording::Toggle;
                     else if (backend.state() == "listening") backend.finish();
-                    else {
-                        backend.begin();
-                        if (backend.state() == "listening") { recording = Recording::Toggle; copyOnReady = true; }
-                    }
+                    else startHotkey(Recording::Toggle);
                 } else if (command == "cancel") backend.cancel();
                 else if (command == "show") {
                     window->setProperty("pinned", true);
@@ -639,6 +670,12 @@ int main(int argc, char **argv)
         QTimer::singleShot(windowsHotkeyTest ? 60000 : 12000, &app, [] { QCoreApplication::exit(5); });
     }
 #endif
+    if (!edgeShot.isEmpty()) {
+        window->setProperty("pinned", true);
+        QTimer::singleShot(300, &app, [window, edgeShot] {
+            QCoreApplication::exit(window->grabWindow().save(edgeShot) ? 0 : 1);
+        });
+    }
     if (visualPreview) {
         const auto shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT");
         QTimer::singleShot(900, &app, [window, shot, &backend] {

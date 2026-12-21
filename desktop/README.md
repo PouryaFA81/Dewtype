@@ -12,9 +12,9 @@ cmake --build /tmp/dewtype-build --parallel 3
 /tmp/dewtype-build/dewtype
 ```
 
-Pick a language and press **Download** to fetch its pinned offline model. Desktop uses the same pack catalog as Android for fixed-language recognition. Core transcription has no network requirement after that. Hold the main button to speak, then release; **Start / Finish** is a toggle alternative. The mic closes on release, cancel, failure, or the 60-second preview limit. **Copy text** copies on demand. Compositor hotkey dictation copies the finished text automatically; Dewtype does not inject keystrokes into other applications. For a normal standard window, add `--windowed`; use `--edge left`, `--still`, or `--solid` to tune the panel. The dark workspace and opaque dark panel use a true-black base.
+Pick a language and press **Download** to fetch its pinned offline model. Desktop uses the same pack catalog as Android for fixed-language recognition. Core transcription has no network requirement after that. Hold the main button to speak, then release; **Start / Finish** is a toggle alternative. The mic closes on release, cancel, failure, or the 60-second preview limit. **Copy text** copies on demand. On Hyprland, shortcut dictation pastes into the original focused window when it is still focused and \`wl-copy\` and \`wtype\` are installed. If the window changed, is a recognized terminal, or the helpers are unavailable, use the transcript’s Copy button; when the clipboard helper is available, the hotkey leaves the text on the clipboard. Auto-paste can be turned off in Dictation settings. For a normal standard window, add `--windowed`; use `--edge left`, `--still`, or `--solid` to tune the panel. The dark workspace and opaque dark panel use a true-black base.
 
-On supported Wayland desktops, the edge panel starts as a small tab. Hover to preview the panel, click the tab to keep it open, and click the tab again or use **−** to minimize. The tab shows listening or processing activity without covering the screen.
+On supported Wayland desktops, the edge panel starts as a small tab. Hover to reveal the curved control strip. Click the tab or the **Pin** control to keep it open or minimize it. The separate gear opens language, paste, and transcript settings. The tab shows listening or processing activity without covering the screen.
 
 Choose **Auto-detect** for English/Persian dictation without switching the keyboard layout. It uses both verified offline packs (English and Persian), loading them sequentially if it needs to retry English. It picks a language per dictation, not per word. For other supported languages or for a locked language, select it directly or use a saved profile. The file workspace still uses its explicit language choice.
 
@@ -22,13 +22,15 @@ Choose **Auto-detect** for English/Persian dictation without switching the keybo
 
 ```lua
 local dewtype = '"/absolute/path/to/bin/dewtype" --command '
-o.bind_hold("code:108", "Dewtype: hold Right Alt", dewtype .. "press",
-    "Dewtype: release Right Alt", dewtype .. "release",
+hl.unbind("SUPER + SPACE")
+o.bind("Super_L + SPACE", "Omarchy menu", { menu = "root" })
+o.bind_hold("code:134", "Dewtype: hold Right Super", dewtype .. "press",
+    "Dewtype: release Right Super", dewtype .. "release",
     { ignore_mods = true, long_press = true, non_consuming = true })
-o.bind("Alt_R + SPACE", "Dewtype: start / stop dictation", dewtype .. "toggle")
+o.bind("Super_R + SPACE", "Dewtype: start / stop dictation", dewtype .. "toggle")
 ```
 
-The preview was tested with synthetic English, Persian, and silence; try natural speech on your own microphone before relying on recognition for important text.
+The preview was tested with synthetic English, Persian, and silence. Keyboard shortcuts were tested on Hyprland; auto-paste and its focus-change fallback were tested in disposable text fields in an isolated Wayland session. Try natural speech on your own microphone before relying on recognition for important text.
 
 ## QA
 

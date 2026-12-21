@@ -32,6 +32,8 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
     limit_.setSingleShot(true);
     processingLimit_.setSingleShot(true);
     clipboardLimit_.setSingleShot(true);
+    pasteLimit_.setSingleShot(true);
+    connect(&pasteLimit_, &QTimer::timeout, &paste_, &QProcess::kill);
     connect(&clipboardLimit_, &QTimer::timeout, &clipboard_, &QProcess::kill);
     connect(&limit_, &QTimer::timeout, this, &PanelController::finish);
     connect(&processingLimit_, &QTimer::timeout, this, [this] {
@@ -64,13 +66,26 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
     });
     connect(&clipboard_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
         clipboardLimit_.stop();
-        if (state_ == "ready") {
-            setStatus("ready", status == QProcess::NormalExit && code == 0
-                ? tr("Copied. Paste in your app.") : tr("Could not copy. Open in windowed mode to try again."));
+        if (state_ != "ready") { pasteWindow_.clear(); return; }
+        if (status == QProcess::NormalExit && code == 0) deliverClipboard();
+        else {
+            pasteWindow_.clear();
+            setStatus("ready", tr("Could not copy. Open in windowed mode to try again."));
         }
+    });
+    connect(&paste_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        pasteLimit_.stop();
+        if (state_ == "ready")
+            setStatus("ready", status == QProcess::NormalExit && code == 0
+                ? tr("Paste sent to your app.") : tr("Copied. Paste in your app."));
+    });
+    connect(&paste_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+        pasteLimit_.stop();
+        if (state_ == "ready") setStatus("ready", tr("Copied. Paste in your app."));
     });
     connect(&clipboard_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
         clipboardLimit_.stop();
+        pasteWindow_.clear();
         if (state_ == "ready")
             setStatus("ready", tr("Could not start the Wayland clipboard helper."));
     });
@@ -113,7 +128,8 @@ PanelController::~PanelController()
     stopCapture();
     processingLimit_.stop();
     clipboardLimit_.stop();
-    for (auto *child : {&process_, &clipboard_}) {
+    pasteLimit_.stop();
+    for (auto *child : {&process_, &clipboard_, &paste_}) {
         child->disconnect(this);
         if (child->state() != QProcess::NotRunning) {
             child->kill();
@@ -164,6 +180,7 @@ void PanelController::begin()
     setStatus("error", tr("This CPU is not supported by this preview."));
     return;
 #endif
+    pasteWindow_.clear();
     audio_.clear();
     uploadAudio_.clear();
     pendingLocal_.clear();
@@ -327,12 +344,80 @@ void PanelController::ready(QString text, QString message)
     emit dictated(transcript_);
 }
 
+void PanelController::setAutoPaste(bool enabled)
+{
+    if (autoPaste_ == enabled) return;
+    autoPaste_ = enabled;
+    if (!enabled) pasteWindow_.clear();
+    emit changed();
+}
+
+QString PanelController::pasteTarget(bool syntheticOnly)
+{
+#ifdef Q_OS_LINUX
+    if (!QGuiApplication::platformName().startsWith("wayland") ||
+        !qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE")) return {};
+    const auto helper = QStandardPaths::findExecutable("hyprctl");
+    if (helper.isEmpty()) return {};
+    QProcess query;
+    query.start(helper, {"-j", "activewindow"});
+    if (!query.waitForFinished(180) || query.exitCode() != 0) return {};
+    const auto result = QJsonDocument::fromJson(query.readAllStandardOutput()).object();
+    // Match only the compositor's opaque window identity. Never use the
+    // window title, input text, or clipboard contents for target selection.
+    const auto app = result.value("class").toString().toLower();
+    if (syntheticOnly && app != "org.dewtype.qapaste") return {};
+    static const QStringList excluded{"foot", "alacritty", "kitty", "ghostty", "wezterm", "konsole",
+        "gnome-terminal", "org.gnome.terminal", "org.gnome.console", "xterm", "contour", "rio", "org.kde.konsole", "com.mitchellh.ghostty"};
+    if (app.isEmpty() || excluded.contains(app)) return {};
+    return result.value("address").toString();
+#else
+    Q_UNUSED(syntheticOnly)
+    return {};
+#endif
+}
+
+void PanelController::deliverClipboard()
+{
+    const auto originalWindow = std::exchange(pasteWindow_, {});
+    const bool synthetic = syntheticPaste_;
+    const auto helper = QStandardPaths::findExecutable("wtype");
+    if (originalWindow.isEmpty() || !autoPaste_ || helper.isEmpty()) {
+        setStatus("ready", tr("Copied. Paste in your app."));
+        return;
+    }
+    // Allow the clipboard provider to attach before sending the single paste
+    // chord. If focus moved, leave the transcript on the clipboard instead.
+    QTimer::singleShot(70, this, [this, originalWindow, helper, synthetic] {
+        if (state_ != "ready") return;
+        if (!autoPaste_ || pasteTarget(synthetic) != originalWindow || paste_.state() != QProcess::NotRunning) {
+            setStatus("ready", tr("Copied. Paste in your app."));
+            return;
+        }
+        paste_.start(helper, {"-M", "ctrl", "-k", "v", "-m", "ctrl"});
+        pasteLimit_.start(1500);
+    });
+}
+
+void PanelController::copyForShortcut(const QString &target, bool syntheticOnly)
+{
+    pasteWindow_ = autoPaste_ ? target : QString();
+    syntheticPaste_ = syntheticOnly;
+    copyText();
+}
+
 void PanelController::copy()
+{
+    pasteWindow_.clear();
+    copyText();
+}
+
+void PanelController::copyText()
 {
     if (transcript_.isEmpty() || state_ == "listening" || state_ == "processing") return;
 #ifdef Q_OS_LINUX
     if (QGuiApplication::platformName().startsWith("wayland")) {
-        if (clipboard_.state() != QProcess::NotRunning) return;
+        if (clipboard_.state() != QProcess::NotRunning) { pasteWindow_.clear(); return; }
         const auto helper = QStandardPaths::findExecutable("wl-copy");
         if (!helper.isEmpty()) {
             // User-initiated write only. Do not read or preserve someone else's clipboard.
@@ -348,6 +433,7 @@ void PanelController::copy()
         }
     }
 #endif
+    pasteWindow_.clear();
     QGuiApplication::clipboard()->setText(transcript_);
     setStatus("ready", tr("Copied. Paste in your app."));
 }
