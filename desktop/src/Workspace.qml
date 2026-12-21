@@ -12,7 +12,7 @@ ApplicationWindow {
     minimumWidth: 460
     minimumHeight: 390
     title: qsTr("Dewtype · Transcripts")
-    color: theme.light ? "#faf1e7" : "#151116"
+    color: theme.light ? "#faf1e7" : "#000000"
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
     readonly property color ink: theme.light ? "#252021" : "#f7f0e9"

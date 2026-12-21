@@ -25,7 +25,7 @@ Window {
     Rectangle {
         anchors.fill: parent
         radius: 24
-        color: theme.light ? "#f6eee6" : "#171014"
+        color: theme.light ? "#f6eee6" : solidMode ? "#000000" : "#171014"
         opacity: solidMode ? 1 : 0.95
         border.width: 1
         border.color: panel.line
