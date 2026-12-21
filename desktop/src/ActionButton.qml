@@ -9,7 +9,19 @@ Button {
     highlighted: true
     property string glyph: ""
     readonly property color labelInk: !action.enabled ? action.Material.hintTextColor
-        : action.highlighted ? theme.accentForeground : action.Material.foreground
+        : action.highlighted ? theme.accentForeground : (theme.light ? "#312925" : "#ebece8")
+
+    background: Rectangle {
+        implicitHeight: 40
+        implicitWidth: 84
+        radius: height / 2
+        color: !action.enabled ? (theme.light ? "#f1e4da" : "#202624")
+             : action.highlighted ? theme.accent
+             : (theme.light ? "#e9ddd3" : "#202624")
+        opacity: action.enabled && action.down ? 0.82 : 1
+        border.width: action.visualFocus ? 2 : 0
+        border.color: action.labelInk
+    }
 
     contentItem: Item {
         implicitWidth: label.implicitWidth + (glyphIcon.visible ? glyphIcon.implicitWidth + row.spacing : 0)
