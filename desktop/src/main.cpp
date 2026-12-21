@@ -326,12 +326,16 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty("stillMode", parser.isSet("still"));
     engine.rootContext()->setContextProperty("solidMode", parser.isSet("solid"));
     const bool visualPreview = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
-    const bool compactEdge = !visualPreview && !parser.isSet("windowed") && app.platformName().startsWith("wayland")
+#ifdef Q_OS_WIN
+    const bool platformEdge = app.platformName() == "windows";
+#elif defined(DEWTYPE_LAYER_SHELL)
+    const bool platformEdge = app.platformName().startsWith("wayland");
+#else
+    const bool platformEdge = false;
+#endif
+    const bool compactEdge = platformEdge && !visualPreview && !parser.isSet("windowed")
 #ifdef DEWTYPE_FIXTURE_MODE
         && !parser.isSet("verify-fixture") && mediaTest.isEmpty()
-#endif
-#ifndef DEWTYPE_LAYER_SHELL
-        && false
 #endif
         ;
     engine.rootContext()->setContextProperty("compactEdge", compactEdge || !edgeShot.isEmpty());
@@ -340,7 +344,6 @@ int main(int argc, char **argv)
     if (engine.rootObjects().isEmpty()) return 1;
     const auto window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
     if (!window) return 1;
-    if (compactEdge) edgeInput.attach(window, side == "left");
 
     bool fixtureTest = false;
 #ifdef DEWTYPE_FIXTURE_MODE
@@ -450,11 +453,13 @@ int main(int argc, char **argv)
         if (!screen) screen = QGuiApplication::primaryScreen();
         if (screen) {
             const QRect bounds = screen->availableGeometry();
-            window->setPosition(side == "left" ? bounds.left() + 16 : bounds.right() - window->width() - 15,
+            const int inset = compactEdge ? 0 : 16;
+            window->setPosition(side == "left" ? bounds.left() + inset : bounds.right() + 1 - window->width() - inset,
                 qMax(bounds.top(), bounds.center().y() - window->height() / 2));
         }
     }
 #endif
+    if (compactEdge) edgeInput.attach(window, side == "left");
     if (!downloadTest && mediaTest.isEmpty()) window->show();
 #ifdef DEWTYPE_FIXTURE_MODE
     if (!mediaTest.isEmpty()) {

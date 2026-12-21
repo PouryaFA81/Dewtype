@@ -56,6 +56,20 @@ ApplicationWindow {
                     if (!backend.autoDetect) backend.language = currentValue
                 }
             }
+            RowLayout {
+                visible: globalShortcut.available
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: globalShortcut.status || qsTr("Enable the system-wide hold shortcut.")
+                }
+                Button {
+                    text: globalShortcut.pending ? qsTr("Cancel") : globalShortcut.registered ? qsTr("Turn off") : qsTr("Enable")
+                    enabled: backend.state !== "listening" && backend.state !== "processing"
+                    onClicked: globalShortcut.toggle()
+                }
+            }
             CheckBox {
                 visible: compositorShortcuts
                 text: qsTr("Paste after dictating with a shortcut")
@@ -91,6 +105,7 @@ ApplicationWindow {
                     text: backend.transcript
                 }
             }
+            Button { text: qsTr("Quit Dewtype"); enabled: backend.state !== "listening"; onClicked: Qt.quit() }
         }
     }
 

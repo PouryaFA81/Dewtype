@@ -4,7 +4,7 @@ This is a build artifact, not a published release or an installer. Extract the w
 
 - Windows 10/11 x64; UI and offline recognition use the supplied runtime. Language packs and the VAD are intentionally separate. Point --models at a folder containing verified, unpacked model files if testing with no internet.
 - For local audio and video imports, provide a trusted FFmpeg installation with ffmpeg.exe on PATH. No FFmpeg executable is included in this build artifact. Qt's included media plugin dependencies are not the FFmpeg command-line program.
-- Ctrl+Alt+Space is an opt-in registered shortcut; use the panel buttons if Windows reports a conflict. Copy and paste explicitly; Dewtype does not inject text into other apps.
+- Hover over the edge notch to open the island, or click its pin to keep it open. The sliders button opens dictation settings. Use \`--windowed\` for a normal window. On Windows, **Ctrl+Alt+Space** is an opt-in hold shortcut enabled from Dictation settings. Use the panel buttons if Windows reports a conflict. Windows uses explicit copy and paste; it does not inject text into other apps.
 - Exit the app and delete the extracted folder to remove the program. Files explicitly exported by the user remain. App-local verified models, draft and optional history are separate application data.
 - SOURCE-COMMIT.txt and APP-SHA256.txt identify the source and executable for this artifact.
 
