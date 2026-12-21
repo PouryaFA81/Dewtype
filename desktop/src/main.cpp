@@ -16,6 +16,7 @@
 #include <QAudioDevice>
 #include <QMediaDevices>
 #include <QDir>
+#include <QEvent>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
@@ -43,11 +44,14 @@
 
 class EdgeInput final : public QObject {
     Q_OBJECT
+    Q_PROPERTY(bool hovered READ hovered NOTIFY hoveredChanged)
 public:
+    bool hovered() const { return hovered_; }
     void attach(QQuickWindow *window, bool left)
     {
         window_ = window;
         left_ = left;
+        window_->installEventFilter(this);
         showPanel(window->property("expanded").toBool());
     }
     Q_INVOKABLE void showPanel(bool expanded)
@@ -60,9 +64,41 @@ public:
         window_->setMask(expanded ? QRegion() : QRegion(left_ ? 0 : window_->width() - railWidth,
             (window_->height() - railHeight) / 2, railWidth, railHeight));
     }
+signals:
+    void hoveredChanged();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched != window_) return false;
+        // Observe the Wayland surface, not a QML sibling below the controls.
+        // Buttons can take item-level hover without the pointer leaving Dewtype.
+        switch (event->type()) {
+        case QEvent::Enter:
+        case QEvent::MouseMove:
+            setHovered(true);
+            break;
+        case QEvent::Leave:
+        case QEvent::Hide:
+            setHovered(false);
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+
 private:
+    void setHovered(bool hovered)
+    {
+        if (hovered == hovered_) return;
+        hovered_ = hovered;
+        emit hoveredChanged();
+    }
+
     QQuickWindow *window_ = nullptr;
     bool left_ = false;
+    bool hovered_ = false;
 };
 
 namespace {

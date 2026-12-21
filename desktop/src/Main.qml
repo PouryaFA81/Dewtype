@@ -31,19 +31,19 @@ Window {
 
     Timer {
         id: hidePreview
-        interval: 260
-        onTriggered: { panel.previewing = false; panel.suppressHover = false }
+        interval: 220
+        onTriggered: if (!edgeInput.hovered) panel.previewing = false
     }
 
-    Item {
-        anchors.fill: parent
-        HoverHandler {
-            onHoveredChanged: {
-                if (hovered) {
-                    hidePreview.stop()
-                    if (compactEdge && !panel.suppressHover) panel.previewing = true
-                }
-                else if (compactEdge) hidePreview.restart()
+    Connections {
+        target: edgeInput
+        function onHoveredChanged() {
+            if (edgeInput.hovered) {
+                hidePreview.stop()
+                if (!panel.suppressHover) panel.previewing = true
+            } else {
+                panel.suppressHover = false
+                hidePreview.restart()
             }
         }
     }
@@ -61,8 +61,9 @@ Window {
 
     function minimizePanel() {
         hidePreview.stop()
-        suppressHover = true
-        hidePreview.restart()
+        // A click on the edge tab must stay collapsed until the pointer
+        // really leaves, even if the tab remains under the stationary cursor.
+        suppressHover = edgeInput.hovered
         previewing = false
         pinned = false
     }
