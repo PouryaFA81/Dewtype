@@ -9,10 +9,10 @@ Window {
     property bool previewing: false
     property bool suppressHover: false
     readonly property bool expanded: !compactEdge || pinned || previewing
-    readonly property int railWidth: 28
-    readonly property int railHeight: 72
-    width: compactEdge ? 106 : 328
-    height: compactEdge ? 410 : globalShortcut.available || compositorShortcuts ? 370 : 330
+    readonly property int railWidth: 17
+    readonly property int railHeight: 66
+    width: compactEdge ? 56 : 328
+    height: compactEdge ? 191 : globalShortcut.available || compositorShortcuts ? 370 : 330
     onExpandedChanged: edgeInput.showPanel(expanded)
     visible: false
     title: qsTr("Dewtype")

@@ -1,223 +1,173 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Shapes
 
 Item {
-    id: strip
+    id: island
     required property bool expanded
     required property bool pinned
     required property bool listening
     required property bool processing
     signal togglePin
     signal settings
-    readonly property color surface: theme.light ? "#f9efe5" : "#000000"
-    readonly property color ink: theme.light ? "#252021" : "#f8f3ec"
-    readonly property color softInk: theme.light ? "#504545" : "#ded6ce"
-    readonly property color ringTrack: theme.light ? "#dfcfc8" : "#393638"
-    readonly property color amber: theme.light ? "#a43e12" : "#ff8c53"
-    readonly property color mint: theme.light ? "#087758" : "#65e7b6"
-    readonly property color lemon: theme.light ? "#716600" : "#e9e256"
 
-    Canvas {
-        id: contour
-        anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: 336
-        visible: strip.expanded
-        onVisibleChanged: requestPaint()
-        onPaint: {
-            const ctx = getContext("2d")
-            ctx.reset()
-            if (leftEdge) { ctx.translate(width, 0); ctx.scale(-1, 1) }
-            ctx.fillStyle = strip.surface
-            ctx.beginPath()
-            ctx.moveTo(width, 0)
-            ctx.bezierCurveTo(width - 3, 57, 25, 22, 6, 64)
-            ctx.quadraticCurveTo(2, 75, 2, 86)
-            ctx.lineTo(2, 270)
-            ctx.bezierCurveTo(2, 318, width - 12, 291, width, height)
-            ctx.closePath()
-            ctx.fill()
+    readonly property bool busy: listening || processing
+    readonly property color shell: theme.light ? "#f9f0e7" : "#000000"
+    readonly property color seam: theme.light ? "#ded1c5" : "#2b3230"
+    readonly property color ink: theme.light ? "#312925" : "#ebece8"
+    readonly property color muted: theme.light ? "#766f67" : "#737e7b"
+    // The mint is sampled from Dewtype's own icon, with a deeper light-mode tone.
+    readonly property color mint: theme.light ? "#1b7464" : "#8fe6d3"
+    readonly property color plate: theme.light ? "#e9ddd3" : "#202624"
+    readonly property color livePlate: theme.light ? "#d9e9df" : "#102623"
+    readonly property int motionMs: stillMode ? 0 : 155
+
+    Rectangle {
+        id: housing
+        anchors.verticalCenter: parent.verticalCenter
+        // No surface resize or focus transfer during the visual morph. Qt paints
+        // in logical points and Wayland scales the window for the current output.
+        x: leftEdge ? 2 : island.width - width - 2
+        width: island.expanded ? island.width - 4 : island.busy ? 17 : 12
+        height: island.expanded ? island.height - 4 : island.busy ? 65 : 51
+        radius: width / 2
+        color: island.shell
+        border.color: island.seam
+        border.width: 1
+        antialiasing: true
+        Behavior on width {
+            enabled: !stillMode
+            NumberAnimation { duration: island.motionMs; easing.type: Easing.OutCubic }
         }
-        Connections { target: strip; function onSurfaceChanged() { contour.requestPaint() } }
+        Behavior on height {
+            enabled: !stillMode
+            NumberAnimation { duration: island.motionMs; easing.type: Easing.OutCubic }
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 2
+            height: island.listening && !stillMode ? 10 + 19 * backend.level
+                  : island.busy ? 16 : 11
+            radius: 1
+            color: island.busy ? island.mint : island.muted
+            opacity: island.expanded ? 0 : 1
+            Behavior on height {
+                enabled: !stillMode
+                NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+            }
+            Behavior on opacity {
+                enabled: !stillMode
+                NumberAnimation { duration: 80 }
+            }
+        }
     }
 
-    component Ring: AbstractButton {
-        id: ring
-        width: 62
-        height: 62
-        required property string glyph
-        required property color accent
-        property real fraction: 0.65
+    component Action: AbstractButton {
+        id: button
+        required property string outline
         property bool active: false
-        Accessible.name: text
+        property bool soft: false
+        width: 37
+        height: 37
         hoverEnabled: true
-        background: Canvas {
-            id: dial
-            onPaint: {
-                const ctx = getContext("2d")
-                ctx.reset()
-                const mid = width / 2
-                ctx.beginPath()
-                ctx.arc(mid, mid, mid - 4, 0, 2 * Math.PI)
-                ctx.fillStyle = ring.down || ring.hovered ? strip.ringTrack
-                    : theme.light ? "#efe3da" : "#1c1a1b"
-                ctx.fill()
-                ctx.strokeStyle = strip.ringTrack
-                ctx.lineWidth = 3
-                ctx.stroke()
-                ctx.beginPath()
-                const start = -Math.PI / 2
-                ctx.arc(mid, mid, mid - 4, start, start + ring.fraction * 2 * Math.PI)
-                ctx.strokeStyle = ring.enabled ? ring.accent : Qt.rgba(ring.accent.r, ring.accent.g, ring.accent.b, 0.36)
-                ctx.lineCap = "round"
-                ctx.lineWidth = ring.active ? 4 : 3
-                ctx.stroke()
-            }
-            Connections {
-                target: ring
-                function onDownChanged() { dial.requestPaint() }
-                function onHoveredChanged() { dial.requestPaint() }
-                function onEnabledChanged() { dial.requestPaint() }
-                function onFractionChanged() { dial.requestPaint() }
-                function onActiveChanged() { dial.requestPaint() }
-                function onAccentChanged() { dial.requestPaint() }
-            }
-            Connections { target: strip; function onSurfaceChanged() { dial.requestPaint() } }
+        Accessible.name: text
+        background: Rectangle {
+            radius: 13
+            color: button.active ? island.livePlate
+                 : button.hovered || button.down || button.visualFocus || button.soft ? island.plate : "transparent"
+            border.width: button.visualFocus ? 1 : 0
+            border.color: island.mint
+            Behavior on color { enabled: !stillMode; ColorAnimation { duration: 90 } }
         }
-        contentItem: Text {
-            text: ring.glyph
-            color: strip.ink
-            font.pixelSize: 28
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+        contentItem: Item {
+            Shape {
+                anchors.centerIn: parent
+                width: 24
+                height: 24
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: 1.65
+                    strokeColor: !button.enabled ? island.muted : button.active ? island.mint : island.ink
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    PathSvg { path: button.outline }
+                }
+            }
         }
-        ToolTip.visible: hovered
-        ToolTip.delay: 650
-        ToolTip.text: text
     }
 
     Column {
-        id: controls
-        visible: strip.expanded
-        x: (parent.width - width) / 2
-        y: 53
-        width: 76
-        spacing: 11
-        Column {
-            width: parent.width; spacing: 4
-            Ring {
-                anchors.horizontalCenter: parent.horizontalCenter
-                glyph: strip.listening ? "■" : "◉"
-                accent: strip.amber
-                fraction: strip.listening ? Math.max(0.12, backend.level) : 0.73
-                active: strip.listening
-                text: !packs.installed ? qsTr("Open settings to download a model")
-                      : strip.listening ? qsTr("Finish dictation") : qsTr("Hold to talk")
-                onPressed: {
-                    if (!packs.installed || strip.processing || strip.listening) return
-                    backend.begin()
-                    startedHere = strip.listening
-                }
-                onReleased: {
-                    if (startedHere) backend.finish()
-                    else if (strip.listening) backend.finish()
-                    startedHere = false
-                }
-                onCanceled: { if (startedHere) backend.cancel(); startedHere = false }
-                onClicked: { if (!packs.installed) strip.settings() }
-                property bool startedHere: false
-            }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: strip.listening ? qsTr("Listening") : strip.processing ? qsTr("Working") : qsTr("Talk")
-                color: strip.ink
-                font.pixelSize: 13
-            }
-        }
-        Column {
-            width: parent.width; spacing: 4
-            Ring {
-                anchors.horizontalCenter: parent.horizontalCenter
-                glyph: strip.pinned ? "◆" : "◇"
-                accent: strip.mint
-                fraction: strip.pinned ? 0.95 : 0.44
-                text: strip.pinned ? qsTr("Minimize Dewtype") : qsTr("Pin Dewtype open")
-                onClicked: strip.togglePin()
-            }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: strip.pinned ? qsTr("Pinned") : qsTr("Pin")
-                color: strip.ink
-                font.pixelSize: 13
-            }
-        }
-        Column {
-            width: parent.width; spacing: 4
-            Ring {
-                anchors.horizontalCenter: parent.horizontalCenter
-                glyph: "⧉"
-                accent: strip.lemon
-                fraction: 0.29
-                text: qsTr("Copy last transcript")
-                enabled: backend.transcript.length > 0 && !strip.listening && !strip.processing
-                onClicked: backend.copy()
-            }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Copy")
-                color: strip.softInk
-                font.pixelSize: 13
-            }
-        }
-    }
-
-    AbstractButton {
-        id: gear
-        visible: strip.expanded
-        width: 64; height: 64
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 341
-        text: qsTr("Dewtype settings and transcript")
-        Accessible.name: text
-        onClicked: strip.settings()
-        hoverEnabled: true
-        ToolTip.visible: hovered
-        ToolTip.delay: 650
-        ToolTip.text: text
-        background: Rectangle {
-            radius: width / 2
-            color: gear.hovered ? strip.ringTrack : strip.surface
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 5
+        visible: opacity > 0
+        enabled: island.expanded
+        opacity: island.expanded ? 1 : 0
+        Behavior on opacity {
+            enabled: !stillMode
+            NumberAnimation { duration: island.expanded ? 150 : 65; easing.type: Easing.OutCubic }
         }
-        contentItem: Text {
-            text: "⚙︎"
-            color: strip.ink
-            font.pixelSize: 35
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+
+        Action {
+            objectName: "islandTalk"
+            active: island.busy
+            soft: true
+            // The rounded-wave silhouette is the same motif as the app mark.
+            outline: island.listening ? "M9 8 H15 Q16 8 16 9 V15 Q16 16 15 16 H9 Q8 16 8 15 V9 Q8 8 9 8 Z"
+                : island.processing ? "M6 12 H6.1 M12 12 H12.1 M18 12 H18.1"
+                : "M5 11 V13 M8.5 8 V16 M12 5.5 V18.5 M15.5 8 V16 M19 11 V13"
+            text: !packs.installed ? qsTr("Open settings to download a model")
+                : island.listening ? qsTr("Finish dictation") : qsTr("Hold to talk")
+            enabled: !island.processing
+            property bool startedHere: false
+            onPressed: {
+                if (!packs.installed || island.listening) return
+                backend.begin()
+                startedHere = island.listening
+            }
+            onReleased: {
+                if (startedHere || island.listening) backend.finish()
+                startedHere = false
+            }
+            onCanceled: { if (startedHere) backend.cancel(); startedHere = false }
+            onClicked: { if (!packs.installed) island.settings() }
+        }
+        Action {
+            objectName: "islandPin"
+            outline: "M9 4 H15 M10 4 V9 L7 12 V14 H17 V12 L14 9 V4 M12 14 V20"
+            active: island.pinned
+            text: island.pinned ? qsTr("Unpin Dewtype") : qsTr("Pin Dewtype open")
+            onClicked: island.togglePin()
+        }
+        Action {
+            objectName: "islandCopy"
+            outline: "M9 7 H17 Q19 7 19 9 V17 Q19 19 17 19 H9 Q7 19 7 17 V9 Q7 7 9 7 Z M5 15 V7 Q5 5 7 5 H15"
+            text: qsTr("Copy last transcript")
+            enabled: backend.transcript.length > 0 && !island.busy
+            onClicked: backend.copy()
+        }
+        Action {
+            objectName: "islandSettings"
+            // A quiet three-track dial instead of a platform-dependent emoji cog.
+            outline: "M5 6 H10 M14 6 H19 M10 4 V8 M5 12 H14 M18 12 H19 M14 10 V14 M5 18 H8 M12 18 H19 M8 16 V20"
+            text: qsTr("Dewtype settings and transcript")
+            onClicked: island.settings()
         }
     }
 
-    // This little pull-tab is never reparented or moved on hover.
+    // A fixed, narrow edge target remains under the cursor throughout the morph.
     AbstractButton {
-        id: tab
         objectName: "edgeTab"
-        x: leftEdge ? 0 : strip.width - width
+        x: leftEdge ? 0 : island.width - width
         anchors.verticalCenter: parent.verticalCenter
-        width: 28; height: 72
-        text: strip.pinned ? qsTr("Minimize Dewtype") : qsTr("Pin Dewtype open")
+        width: 17
+        height: 66
+        text: island.pinned ? qsTr("Minimize Dewtype") : qsTr("Pin Dewtype open")
         Accessible.name: text
-        onClicked: strip.togglePin()
-        background: Rectangle {
-            color: strip.expanded ? "transparent" : strip.surface
-            radius: 12
-            border.width: strip.expanded ? 0 : 1
-            border.color: strip.ringTrack
-        }
-        contentItem: Text {
-            text: strip.listening ? "●" : strip.processing ? "◌" : "⋮"
-            color: strip.listening || strip.processing ? strip.amber : strip.ink
-            font.pixelSize: 18
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
+        Accessible.ignored: island.expanded
+        background: Item {}
+        onClicked: island.togglePin()
     }
 }
