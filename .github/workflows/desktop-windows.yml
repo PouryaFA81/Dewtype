@@ -52,6 +52,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $src = (Resolve-Path desktop/src).Path
+          # The runner's Qt binary kit omits the license texts. Fetch them
+          # from the matching official Qt source version, not the runner.
+          $qtLicenses = (New-Item 'qt-open-source-licenses' -ItemType Directory -Force).FullName
+          foreach ($license in @('LGPL-3.0-only', 'GPL-3.0-only', 'BSD-3-Clause', 'MIT', 'Apache-2.0')) {
+            $licenseUrl = "https://raw.githubusercontent.com/qt/qtbase/v6.8.3/LICENSES/$license.txt"
+            & curl.exe --fail --silent --show-error --location --retry 2 $licenseUrl -o (Join-Path $qtLicenses "$license.txt")
+            if ($LASTEXITCODE -ne 0) { throw "Missing Qt license: $license" }
+          }
           function Stage-Build([string]$Name) {
             $dest = (New-Item "stage/$Name" -ItemType Directory -Force).FullName
             Copy-Item build-desktop/Release/dewtype.exe,build-desktop/Release/dewtype-recognize.exe $dest
@@ -70,12 +78,7 @@ jobs:
             if (!(Test-Path (Join-Path $dest 'multimedia/windowsmediaplugin.dll'))) { throw 'Missing native multimedia backend' }
             Copy-Item LICENSE,NOTICE,desktop/theme-template.LICENSE,desktop/WINDOWS_TEST_BUILD.md $dest
             Copy-Item (Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows/share/zlib/copyright') (Join-Path $dest 'zlib-LICENSE.txt')
-            $licenseDir = (New-Item (Join-Path $dest 'Qt-licenses') -ItemType Directory).FullName
-            $qtRoot = Split-Path (Split-Path (Get-Command windeployqt).Source)
-            Get-ChildItem (Join-Path $qtRoot 'Licenses') -File -Recurse | ForEach-Object {
-              Copy-Item $_.FullName (Join-Path $licenseDir $_.Name)
-            }
-            if (!(Get-ChildItem $licenseDir -File)) { throw 'Missing Qt license texts' }
+            Copy-Item $qtLicenses (Join-Path $dest 'Qt-licenses') -Recurse
             $sha = (Get-FileHash (Join-Path $dest 'dewtype.exe') -Algorithm SHA256).Hash
             "$sha  dewtype.exe" | Set-Content -Encoding ascii (Join-Path $dest 'APP-SHA256.txt')
             $env:GITHUB_SHA | Set-Content -Encoding ascii (Join-Path $dest 'SOURCE-COMMIT.txt')
