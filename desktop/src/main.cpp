@@ -510,6 +510,12 @@ int main(int argc, char **argv)
             QObject::connect(&player, &QProcess::errorOccurred, &app, [](QProcess::ProcessError) { QCoreApplication::exit(6); });
 #ifdef Q_OS_WIN
         } else if (windowsHotkeyTest) {
+            auto mark = [shot](const QString &stage) {
+                QFile file(shot + stage);
+                if (file.open(QIODevice::WriteOnly)) file.write("synthetic QA only\n");
+            };
+            QObject::connect(&shortcut, &GlobalShortcut::pressed, &app, [mark] { mark(".pressed"); });
+            QObject::connect(&shortcut, &GlobalShortcut::released, &app, [mark] { mark(".released"); });
             QTimer::singleShot(180, &app, [&shortcut, shot] {
                 shortcut.toggle();
                 if (!shortcut.registered()) { QCoreApplication::exit(9); return; }

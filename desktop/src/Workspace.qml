@@ -423,7 +423,7 @@ ApplicationWindow {
                     text: ownServer.problem
                     wrapMode: Text.Wrap
                 }
-                Button {
+                ActionButton {
                     visible: !ownServer.enabled
                     enabled: serverSettings.editingAllowed && serverAddress.text.trim().length > 0 &&
                              serverModel.text.trim().length > 0 && serverTerms.length <= 4096 &&
@@ -554,7 +554,7 @@ ApplicationWindow {
                 onActivated: backend.language = currentValue
                 Accessible.name: qsTr("Transcription language")
             }
-            Button {
+            ActionButton {
                 text: files.active ? qsTr("Cancel") : qsTr("Open file")
                 highlighted: true
                 enabled: !picker.busy

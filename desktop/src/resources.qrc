@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>Main.qml</file>
+        <file>ActionButton.qml</file>
         <file>Workspace.qml</file>
         <file alias="dewtype.svg">../share/dewtype.svg</file>
     </qresource>

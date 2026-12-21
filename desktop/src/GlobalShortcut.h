@@ -1,20 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <QObject>
-#ifdef Q_OS_WIN
-#include <QAbstractNativeEventFilter>
-#else
+#ifndef Q_OS_WIN
 #include <QDBusMessage>
 #include <QDBusObjectPath>
 #endif
 #include <QTimer>
 #include <QVariantMap>
 
-class GlobalShortcut final : public QObject
-#ifdef Q_OS_WIN
-    , public QAbstractNativeEventFilter
-#endif
-{
+class GlobalShortcut final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(bool available READ available CONSTANT)
@@ -28,7 +22,7 @@ public:
     bool registered() const { return registered_; }
 #ifdef Q_OS_WIN
     bool pending() const { return false; }
-    bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) override;
+    void nativePress();
 #else
     bool pending() const { return !request_.isEmpty(); }
 #endif
@@ -41,6 +35,7 @@ signals:
 #ifdef Q_OS_WIN
 private:
     QString status_;
+    void *nativeWindow_{};
     QTimer timer_;
     bool disabled_, registered_{}, down_{};
 #else

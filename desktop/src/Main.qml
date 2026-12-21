@@ -109,7 +109,7 @@ Window {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            Button {
+            ActionButton {
                 Layout.fillWidth: true
                 text: panel.listening ? qsTr("Listening") : qsTr("Hold to talk")
                 highlighted: true
