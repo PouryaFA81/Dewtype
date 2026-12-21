@@ -3,6 +3,8 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QTextStream>
+#include <QSettings>
+#include <QTemporaryDir>
 #include <cstdio>
 
 int main(int argc, char **argv)
@@ -23,6 +25,41 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+    TranscriptPolicy policy(false);
+    if (!policy.saveSnippet("my email", "user@example.test") ||
+        !policy.saveSnippet("sig", QStringLiteral("Best regards,\nAlex")) ||
+        !policy.saveSnippet(QStringLiteral("آدرس"), QStringLiteral("تهران")) ||
+        !policy.saveSnippet(QStringLiteral("آدرس کامل"), QStringLiteral("تهران، خیابان ولیعصر"))) return 3;
+    const QString english = "Send it to My Email and check signal before sig.";
+    if (policy.dictation(english, "en") != QStringLiteral("Send it to user@example.test and check signal before Best regards,\nAlex.") ||
+        policy.dictation(QStringLiteral("لطفاً به آدرس کامل بفرستید."), "fa") !=
+             QStringLiteral("لطفاً به تهران، خیابان ولیعصر بفرستید.")) return 3;
+    if (policy.saveSnippet("sig", "unintended overwrite") || !policy.saveSnippet("Sig", QStringLiteral(R"(from \\1)"), 1) ||
+        expandSnippets("sig signal", policy.snippets()) != QStringLiteral(R"(from \\1 signal)")) return 3;
+    policy.removeSnippet(1);
+    if (expandSnippets("sig", policy.snippets()) != "sig" ||
+        policy.saveSnippet("", "no") || policy.saveSnippet("newline\ntrigger", "no") ||
+        policy.saveSnippet("sig", QString(1025, 'x'))) return 3;
+    if (!policy.saveSnippet("sig", QString(1024, 'x'))) return 3;
+    const auto busy = QString("sig ").repeated(40);
+    if (expandSnippets(busy, policy.snippets()) != busy) return 3;
+    QTemporaryDir settings;
+    if (!settings.isValid()) return 3;
+    app.setOrganizationName("DewtypeQA");
+    app.setApplicationName("SnippetPersistence");
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings.path());
+    {
+        TranscriptPolicy save(true);
+        save.setGuardEnabled(false);
+        if (!save.saveSnippet("my signoff", "Thanks, Alex")) return 3;
+    }
+    {
+        TranscriptPolicy reload(true);
+        if (reload.guardEnabled() || reload.dictation("My signoff", "en") != "Thanks, Alex") return 3;
+        reload.removeSnippet(0);
+    }
+    if (!TranscriptPolicy(true).snippets().isEmpty()) return 3;
     std::printf("%d shared transcript guard checks\n", count);
     return count ? 0 : 2;
 }

@@ -245,7 +245,7 @@ void PanelController::collectResult()
         if (!result.isEmpty() && !word["join"].toBool()) result += ' ';
         result += word["text"].toString();
     }
-    result = policy_.clean(result, language_);
+    result = policy_.dictation(result, language_);
     if (result.trimmed().isEmpty()) {
         setStatus("idle", tr("No speech detected."));
         return;

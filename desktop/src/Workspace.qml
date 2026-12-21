@@ -76,22 +76,138 @@ ApplicationWindow {
     }
     Dialog {
         id: textSettings
+        objectName: "transcriptSettings"
         title: qsTr("Transcript settings")
+        width: Math.min(workspace.width - 32, 460)
+        height: Math.min(workspace.height - 28, 560)
         modal: true
         anchors.centerIn: parent
         standardButtons: Dialog.Close
-        ColumnLayout {
-            width: 310
-            CheckBox {
-                text: qsTr("Filter repeated and stray words")
-                checked: textPolicy.guardEnabled
-                enabled: !files.active && backend.state !== "listening" && backend.state !== "processing"
-                onToggled: textPolicy.guardEnabled = checked
-            }
-            Label {
-                text: qsTr("Applies to new dictation and file transcripts. Turn it off to keep every recognized word, including mixed scripts.")
-                wrapMode: Text.Wrap
-                Layout.fillWidth: true
+        background: Rectangle {
+            radius: 18
+            color: workspace.plate
+            border.color: workspace.stroke
+        }
+        Overlay.modal: Rectangle { color: "#80000000" }
+        property int editIndex: -1
+        property string problem: ""
+        readonly property bool editingAllowed: !files.active && backend.state !== "listening" && backend.state !== "processing"
+
+        function clearForm() {
+            editIndex = -1
+            phrase.clear()
+            expansion.clear()
+            problem = ""
+        }
+        onClosed: clearForm()
+        contentItem: ScrollView {
+            id: textScroll
+            contentWidth: availableWidth
+            contentHeight: textFields.implicitHeight + 8
+            clip: true
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            ColumnLayout {
+                id: textFields
+                width: textScroll.availableWidth - 8
+                spacing: 6
+                CheckBox {
+                    text: qsTr("Filter repeated and stray words")
+                    checked: textPolicy.guardEnabled
+                    enabled: textSettings.editingAllowed
+                    onToggled: textPolicy.guardEnabled = checked
+                }
+                Label {
+                    text: qsTr("Turn filtering off to keep mixed-script recognition. Changes apply to new transcripts.")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+                Label { text: qsTr("Dictation snippets"); font.bold: true }
+                Label {
+                    text: qsTr("A spoken phrase expands to your saved text. Snippets stay on this device and do not change file transcripts.")
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+                ListView {
+                    id: snippets
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(84, count * 40)
+                    clip: true
+                    model: textPolicy.snippets
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: RowLayout {
+                        required property var modelData
+                        required property int index
+                        width: snippets.width - 14
+                        height: 40
+                        Label {
+                            text: modelData.trigger
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        ToolButton {
+                            text: qsTr("Edit")
+                            enabled: textSettings.editingAllowed
+                            onClicked: {
+                                textSettings.editIndex = index
+                                phrase.text = modelData.trigger
+                                expansion.text = modelData.expansion
+                                phrase.forceActiveFocus()
+                            }
+                        }
+                        ToolButton {
+                            text: qsTr("Remove")
+                            enabled: textSettings.editingAllowed
+                            onClicked: {
+                                textPolicy.removeSnippet(index)
+                                textSettings.clearForm()
+                            }
+                        }
+                    }
+                }
+                TextField {
+                    id: phrase
+                    placeholderText: qsTr("Spoken phrase")
+                    Accessible.name: placeholderText
+                    maximumLength: 80
+                    Layout.fillWidth: true
+                    enabled: textSettings.editingAllowed
+                }
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 62
+                    TextArea {
+                        id: expansion
+                        placeholderText: qsTr("Expanded text")
+                        Accessible.name: placeholderText
+                        wrapMode: TextEdit.Wrap
+                        enabled: textSettings.editingAllowed
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        Layout.fillWidth: true
+                        visible: textSettings.problem.length > 0
+                        text: textSettings.problem
+                        wrapMode: Text.Wrap
+                    }
+                    Button {
+                        text: textSettings.editIndex < 0 ? qsTr("Save snippet") : qsTr("Save changes")
+                        enabled: textSettings.editingAllowed && phrase.text.trim().length > 0 && expansion.text.trim().length > 0
+                        onClicked: {
+                            if (textPolicy.saveSnippet(phrase.text, expansion.text, textSettings.editIndex))
+                                textSettings.clearForm()
+                            else
+                                textSettings.problem = qsTr("Use a unique phrase and up to 1,024 characters. You can save up to 48 snippets.")
+                        }
+                    }
+                    Button {
+                        visible: textSettings.editIndex >= 0
+                        text: qsTr("Cancel edit")
+                        onClicked: textSettings.clearForm()
+                    }
+                }
             }
         }
     }

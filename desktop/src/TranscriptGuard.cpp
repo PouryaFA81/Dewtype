@@ -4,6 +4,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QStringList>
+#include <algorithm>
 
 namespace {
 QString collapseCharacters(const QString &word)
@@ -116,14 +117,110 @@ QString guardTranscript(const QString &text, const QString &language, bool enabl
     return lines.join('\n').replace(blankLines, "\n\n").trimmed();
 }
 
+namespace {
+constexpr qsizetype maxSnippets = 48, maxTrigger = 80, maxExpansion = 1024, maxResult = 32000;
+bool validSnippet(const QString &trigger, const QString &expansion)
+{
+    return !trigger.isEmpty() && trigger.size() <= maxTrigger && !trigger.contains('\n') &&
+           !trigger.contains('\r') && !expansion.trimmed().isEmpty() && expansion.size() <= maxExpansion;
+}
+}
+
+QString expandSnippets(const QString &text, const QVariantList &snippets)
+{
+    if (text.size() > maxResult || snippets.isEmpty()) return text;
+    QList<QPair<QString, QString>> ordered;
+    for (const auto &value : snippets) {
+        const auto item = value.toMap();
+        auto trigger = item.value("trigger").toString().trimmed();
+        auto expansion = item.value("expansion").toString();
+        if (validSnippet(trigger, expansion)) ordered.append({trigger, expansion});
+        if (ordered.size() == maxSnippets) break;
+    }
+    std::stable_sort(ordered.begin(), ordered.end(), [](const auto &a, const auto &b) {
+        return a.first.size() > b.first.size();
+    });
+    QString result = text;
+    for (const auto &[trigger, expansion] : ordered) {
+        const QRegularExpression rule("(?<![\\p{L}\\p{N}])" + QRegularExpression::escape(trigger) +
+            "(?![\\p{L}\\p{N}])", QRegularExpression::CaseInsensitiveOption);
+        auto matches = rule.globalMatch(result);
+        if (!matches.hasNext()) continue;
+        QString expanded;
+        qsizetype cursor = 0;
+        bool overflow = false;
+        while (matches.hasNext()) {
+            const auto match = matches.next();
+            const auto before = match.capturedStart() - cursor;
+            if (expanded.size() + before + expansion.size() > maxResult) {
+                overflow = true;
+                break;
+            }
+            expanded += QStringView(result).sliced(cursor, before);
+            expanded += expansion;
+            cursor = match.capturedEnd();
+        }
+        if (!overflow && expanded.size() + result.size() - cursor <= maxResult) {
+            expanded += QStringView(result).sliced(cursor);
+            result = std::move(expanded);
+        }
+    }
+    return result;
+}
+
 TranscriptPolicy::TranscriptPolicy(bool persist)
     : persist_(persist), enabled_(!persist || QSettings().value("transcriptGuard", true).toBool())
-{}
+{
+    if (persist_) {
+        for (const auto &item : QSettings().value("dictationSnippets").toList()) {
+            const auto fields = item.toMap();
+            if (validSnippet(fields.value("trigger").toString(), fields.value("expansion").toString()))
+                snippets_.append(item);
+            if (snippets_.size() == maxSnippets) break;
+        }
+    }
+}
 
 void TranscriptPolicy::setGuardEnabled(bool enabled)
 {
     if (enabled_ == enabled) return;
     enabled_ = enabled;
     if (persist_) QSettings().setValue("transcriptGuard", enabled);
+    emit changed();
+}
+
+
+bool TranscriptPolicy::saveSnippet(const QString &trigger, const QString &expansion, int replace)
+{
+    const auto word = trigger.trimmed();
+    if (!validSnippet(word, expansion) || replace < -1 || replace >= snippets_.size()) return false;
+    for (qsizetype index = 0; index < snippets_.size(); ++index) {
+        if (!word.compare(snippets_[index].toMap().value("trigger").toString(), Qt::CaseInsensitive)) {
+            if (replace != index) return false;
+            break;
+        }
+    }
+    const QVariantMap value{{"trigger", word}, {"expansion", expansion}};
+    if (replace >= 0) snippets_[replace] = value;
+    else if (snippets_.size() < maxSnippets) snippets_.append(value);
+    else return false;
+    saveSnippets();
+    return true;
+}
+
+void TranscriptPolicy::removeSnippet(int index)
+{
+    if (index < 0 || index >= snippets_.size()) return;
+    snippets_.removeAt(index);
+    saveSnippets();
+}
+
+void TranscriptPolicy::saveSnippets()
+{
+    if (persist_) {
+        QSettings settings;
+        if (snippets_.isEmpty()) settings.remove("dictationSnippets");
+        else settings.setValue("dictationSnippets", snippets_);
+    }
     emit changed();
 }

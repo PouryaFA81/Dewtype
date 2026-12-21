@@ -85,6 +85,7 @@ int main(int argc, char **argv)
     parser.addOption({"qa-expected-word", "QA only: expected word in the media fixture.", "word"});
     parser.addOption({"qa-download-language", "QA only: verify this pinned download instead of English and Persian.", "language"});
     parser.addOption({"verify-download", "QA only: fetch and verify models to an explicit temporary directory."});
+    parser.addOption({"qa-snippet-panel", "QA only: expand a synthetic phrase and capture the settings dialog.", "png"});
     parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
 #endif
     parser.process(app);
@@ -131,6 +132,7 @@ int main(int argc, char **argv)
     if (portalTest && (!qEnvironmentVariableIsSet("DEWTYPE_QA_PRIVATE_BUS") || fixture.isEmpty()
                       || !parser.isSet("verify-fixture"))) return 2;
     if (downloadTest && !parser.isSet("models")) return 2;
+    if (parser.isSet("qa-snippet-panel") && (fixture.isEmpty() || !parser.isSet("verify-fixture") || copyTest || portalTest)) return 2;
     const auto downloadLanguage = parser.value("qa-download-language");
     if (!downloadLanguage.isEmpty() && (!downloadTest || !recognitionRoute(downloadLanguage))) return 2;
 #endif
@@ -315,11 +317,29 @@ int main(int argc, char **argv)
     bool startedCopy = false;
     if (fixtureTest) {
         const auto shot = parser.value("verify-fixture");
+        const auto snippetShot = parser.value("qa-snippet-panel");
+        if (!snippetShot.isEmpty() && !policy.saveSnippet("library", "library [synthetic expansion]")) return 2;
         QObject::connect(&backend, &PanelController::changed, &app, [&, shot] {
             if (backend.state() == "error") {
                 std::fprintf(stderr, "%s\n", qPrintable(backend.message()));
                 QCoreApplication::exit(1);
             } else if (backend.state() == "ready") {
+                if (!snippetShot.isEmpty()) {
+                    auto *workspace = window->findChild<QQuickWindow *>("transcriptWorkspace");
+                    auto *dialog = workspace ? workspace->findChild<QObject *>("transcriptSettings") : nullptr;
+                    if (!dialog || !backend.transcript().contains("library [synthetic expansion]")) {
+                        QCoreApplication::exit(9);
+                        return;
+                    }
+                    workspace->resize(460, 390);
+                    workspace->show();
+                    if (!QMetaObject::invokeMethod(dialog, "open")) { QCoreApplication::exit(9); return; }
+                    QTimer::singleShot(250, &app, [workspace, window, shot, snippetShot] {
+                        QCoreApplication::exit(window->grabWindow().save(shot)
+                            && workspace->grabWindow().save(snippetShot) ? 0 : 9);
+                    });
+                    return;
+                }
                 if (copyTest && !startedCopy) {
                     startedCopy = true;
                     backend.copy();

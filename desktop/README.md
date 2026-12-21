@@ -31,4 +31,8 @@ The release-style build does not have fixture injection switches. Compile the de
 Open **Files**, choose local audio/video (or drop it into the window), and edit the timestamped text. Export TXT, Markdown, or DOCX. For a resumable draft, opt into **Keep draft locally**; only timestamps, the editable text and the identity of the selected source are saved in the app's data directory. Source files remain untouched. Drafts are not uploaded. Raw audio decoded for a job stays in bounded memory. The workspace requires a trusted local FFmpeg install.
 
 The QA build can run `--qa-media FILE --qa-media-output TEMP_DIRECTORY` with synthetic source only. Add `--qa-media-language fa` for Persian (or another catalog code and `--qa-expected-word WORD` for its synthetic clip), `--qa-media-no-audio` for a video with no audio track, or `--qa-media-multi` for a long fixture. To exercise stop and resume, run `--qa-media-interrupt` first then `--qa-media-resume` with the same synthetic media and temporary output directory; it verifies the saved position on both sides of a process restart.
-\nThe transcript settings gear lets you turn off repeat and stray-script filtering for mixed-language text. It applies to new recognition only; it never edits an existing transcript. The Android and desktop guard tests use a common set of synthetic cases. Run the desktop checks with `ctest --test-dir /tmp/dewtype-build --output-on-failure`.\n
+
+
+The transcript settings gear lets you turn off repeat and stray-script filtering for mixed-language text. It applies to new recognition only; it never edits an existing transcript. The Android and desktop guard tests use a common set of synthetic cases. Run the desktop checks with `ctest --test-dir /tmp/dewtype-build --output-on-failure`.
+
+Add, edit or remove local dictation snippets from the transcript settings gear. They expand whole spoken phrases after recognition, never modify file transcripts, and do not leave the device.
