@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Native desktop engine probe; accepts bounded mono 16 kHz little-endian PCM16.
+#include "tinyasr.h"
+#include <QCoreApplication>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStringList>
+#include <QtEndian>
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+QByteArray readFile(const QString &path, qint64 max)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.isSequential() || file.size() <= 0 || file.size() > max)
+        throw std::runtime_error("Input is unreadable, empty, or exceeds fixture size limit");
+    const auto bytes = file.read(max + 1);
+    if (bytes.size() != file.size() || bytes.size() > max)
+        throw std::runtime_error("Input did not read completely");
+    return bytes;
+}
+
+QJsonObject recognize(const QStringList &a)
+{
+    if (tinyasr_version() != 8)
+        throw std::runtime_error("Unexpected TinyASR ABI");
+    const auto pack = readFile(a[1], 64 * 1024 * 1024);
+    const auto vad = readFile(a[2], 4 * 1024 * 1024);
+    const auto raw = readFile(a[4], 2 * 16000 * 90);
+    if (raw.size() % 2)
+        throw std::runtime_error("PCM16 input has an incomplete sample");
+    char error[512]{};
+    std::unique_ptr<tinyasr_models, decltype(&tinyasr_free)> m(
+        tinyasr_load(reinterpret_cast<const uint8_t *>(pack.constData()), pack.size(),
+                     reinterpret_cast<const uint8_t *>(vad.constData()), vad.size(), error, sizeof error),
+        tinyasr_free);
+    if (!m)
+        throw std::runtime_error(error);
+    const auto language = a[3].toUtf8();
+    bool available = false;
+    for (uint32_t i = 0; i < tinyasr_lang_count(m.get()); ++i)
+        available |= language == tinyasr_lang(m.get(), i);
+    if (!available)
+        throw std::runtime_error("Language is not in the selected model");
+    const auto samples = static_cast<size_t>(raw.size() / 2);
+    std::vector<float> pcm(samples);
+    for (size_t i = 0; i < samples; ++i)
+        pcm[i] = qFromLittleEndian<qint16>(raw.constData() + i * 2) / 32768.0f;
+    const double duration = samples / 16000.0;
+
+    std::unique_ptr<tinyasr_file, decltype(&tinyasr_file_free)> job(
+        tinyasr_file_new(m.get(), pcm.data(), samples, language.constData(), 4), tinyasr_file_free);
+    if (!job)
+        throw std::runtime_error("Unable to start recognition");
+    const char *recognizedLanguage = tinyasr_file_lang(job.get());
+    if (!recognizedLanguage || language != recognizedLanguage)
+        throw std::runtime_error("Unexpected recognizer language");
+    QJsonArray words;
+    double lastStart = -0.05, lastEnd = -0.05;
+    while (const char *result = tinyasr_file_next(job.get())) {
+        QJsonParseError parse{};
+        const auto batch = QJsonDocument::fromJson(QByteArray(result), &parse);
+        if (parse.error != QJsonParseError::NoError || !batch.isArray())
+            throw std::runtime_error("Recognizer did not return a word array");
+        for (const auto &item : batch.array()) {
+            const auto word = item.toObject();
+            const auto start = word.value("start").toDouble(NAN);
+            const auto end = word.value("end").toDouble(NAN);
+            if (!std::isfinite(start) || !std::isfinite(end) || !word.value("text").isString()
+                || start < lastStart || end < lastEnd || end < start || end > duration + 0.1)
+                throw std::runtime_error("Invalid word or timestamps");
+            lastStart = start;
+            lastEnd = end;
+            words.append(word);
+        }
+    }
+    return {{"language", a[3]}, {"seconds", duration}, {"words", words}};
+}
+}
+
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    const auto args = app.arguments();
+    if (args.size() != 5) {
+        std::fputs("Usage: dewtype-recognize PACK.tzf VAD.onnx LANG INPUT.s16le\n", stderr);
+        return 2;
+    }
+    try {
+        const auto result = QJsonDocument(recognize(args)).toJson(QJsonDocument::Compact);
+        if (std::fwrite(result.constData(), 1, result.size(), stdout) != size_t(result.size())
+            || std::fputc('\n', stdout) == EOF)
+            throw std::runtime_error("Cannot write result");
+        return 0;
+    } catch (const std::exception &error) {
+        std::fprintf(stderr, "Dewtype desktop probe: %s\n", error.what());
+        return 1;
+    }
+}
