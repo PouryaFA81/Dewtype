@@ -60,3 +60,10 @@ Libraries
 AndroidX, Jetpack Compose, Material icons, Kotlin, kotlinx.coroutines,
 kotlinx.serialization, OkHttp, Okio, Guava, Tink and Gson are used under the
 Apache License 2.0. See docs/THIRD_PARTY.md for the full list.
+
+------------------------------------------------------------------------------
+Dewtype Desktop theme
+------------------------------------------------------------------------------
+The Omarchy theme watcher in desktop/src/theme.cpp and theme.h follows
+Omarchy's app templates, Copyright (c) David Heinemeier Hansson, MIT.
+The complete notice is in desktop/theme-template.LICENSE.

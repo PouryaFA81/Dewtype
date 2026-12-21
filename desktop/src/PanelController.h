@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include <QAudioSource>
+#include <QByteArray>
+#include <QObject>
+#include <QPointer>
+#include <QProcess>
+#include <QString>
+#include <QTimer>
+#include <memory>
+
+class PanelController final : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString state READ state NOTIFY changed)
+    Q_PROPERTY(QString message READ message NOTIFY changed)
+    Q_PROPERTY(QString transcript READ transcript NOTIFY changed)
+    Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
+    Q_PROPERTY(qreal level READ level NOTIFY changed)
+public:
+    PanelController(QString modelDir, QString worker, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
+    QString state() const { return state_; }
+    QString message() const { return message_; }
+    QString transcript() const { return transcript_; }
+    QString language() const { return language_; }
+    qreal level() const { return level_; }
+    void setLanguage(const QString &language);
+    Q_INVOKABLE void begin();
+    Q_INVOKABLE void finish();
+    Q_INVOKABLE void cancel();
+    Q_INVOKABLE void copy();
+signals:
+    void changed();
+private:
+    void drainCapture();
+    void stopCapture();
+    void setStatus(const QString &state, const QString &message);
+    void collectResult();
+    QString modelDir_, worker_, fixture_;
+    QString state_{"idle"}, message_, transcript_, language_{"en"};
+    QByteArray audio_, qaDevice_;
+    std::unique_ptr<QAudioSource> source_;
+    QPointer<QIODevice> captured_;
+    QProcess process_, clipboard_;
+    QTimer limit_, processingLimit_, clipboardLimit_;
+    qreal level_{};
+};

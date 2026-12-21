@@ -1,0 +1,27 @@
+# Dewtype desktop development preview
+
+This is the first native panel milestone, not a release and not yet a replacement for Android's full feature set. See the [desktop roadmap](../docs/DESKTOP_ROADMAP.md).
+
+## Build and try
+
+On Linux you need CMake, a C++20 compiler, Rust, Python 3, zlib, and Qt 6 Core/GUI/Quick/Quick Controls/Multimedia/Network/DBus development files. On Hyprland install LayerShellQt for the non-focus-stealing edge panel and wl-clipboard for explicit Copy. A normal window remains available.
+
+```sh
+cmake -S desktop -B /tmp/dewtype-build -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/dewtype-build --parallel 3
+/tmp/dewtype-build/dewtype
+```
+
+Pick English or Persian and press **Download** to fetch the pinned offline model. Core transcription has no network requirement after that. Hold the main button to speak, then release; **Start / Finish** is a toggle alternative. The mic closes on release, cancel, failure, or the 60-second preview limit. **Copy text** is explicit; Dewtype does not inject keystrokes into other applications. For a normal standard window, add `--windowed`; use `--edge left`, `--still`, or `--solid` to tune the panel.
+
+**Shortcut** requests a system-wide hold shortcut via the Wayland GlobalShortcuts portal. On Hyprland, if it says the shortcut was registered but gives no trigger, locate the reported action with `hyprctl globalshortcuts` and bind that exact action via the compositor's `global` dispatcher. Alternatively, running with `--compositor-commands` enables same-user `dewtype --command press|release|cancel` hooks for an explicit desktop binding. That socket is off by default. The on-panel controls work without either option.
+
+## QA
+
+The release-style build does not have fixture injection switches. Compile the dev build with `-DDEWTYPE_FIXTURE_MODE=ON` only for development. For the same model packs and synthetic clips used in these tests, follow [the fixture guide](qa/README.md).
+
+- Verify the real panel and offline backend on the machine, supplying the prepared model folder and synthetic PCM: `QT_QPA_PLATFORM=wayland dewtype --models "$fixtures" --fixture "$fixtures/en.s16le" --verify-fixture panel.png`. It tests cancel/restart and creates a window-only screenshot once the expected words appear.
+- To test real press/release event routing without changing host shortcuts, run [mock-shortcuts.py](qa/mock-shortcuts.py) inside an isolated `dbus-run-session` (Python dbus and GLib installed). Use the same fixture invocation with `DEWTYPE_QA_PRIVATE_BUS=1` and `--verify-portal`. The mock rejects unrelated identifiers and sends one repeated press during the held interval. This does not grant OS permissions or verify a user's physical key.
+- `dewtype --models TEMP_DIRECTORY --verify-download` verifies downloading the pinned English, Persian and VAD assets to a fresh temporary directory without a mic.
+- The real Qt audio path was exercised using a temporary PipeWire/Pulse null sink and remapped test source. Only a QA source with the `dewtype_qa_` prefix can be selected by the test switch. Do not use the physical mic for unattended tests.
+- Verify explicit copy in an isolated Wayland compositor with a fresh runtime directory; never read the main session's clipboard as test evidence. See the guarded `--verify-copy` QA option.

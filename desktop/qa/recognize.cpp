@@ -10,6 +10,10 @@
 #include <QtEndian>
 #include <cmath>
 #include <cstdio>
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#endif
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -32,7 +36,27 @@ QJsonObject recognize(const QStringList &a)
         throw std::runtime_error("Unexpected TinyASR ABI");
     const auto pack = readFile(a[1], 64 * 1024 * 1024);
     const auto vad = readFile(a[2], 4 * 1024 * 1024);
-    const auto raw = readFile(a[4], 2 * 16000 * 90);
+    QByteArray raw;
+    constexpr qint64 maxAudioBytes = 2 * 16000 * 90;
+    if (a[4] == "-") {
+#ifdef Q_OS_WIN
+        if (_setmode(_fileno(stdin), _O_BINARY) == -1)
+            throw std::runtime_error("Cannot set stdin binary mode");
+#endif
+        char chunk[64 * 1024];
+        while (raw.size() <= maxAudioBytes) {
+            const auto requested = size_t(qMin<qint64>(sizeof chunk, maxAudioBytes + 1 - raw.size()));
+            const auto count = std::fread(chunk, 1, requested, stdin);
+            raw.append(chunk, qsizetype(count));
+            if (std::ferror(stdin))
+                throw std::runtime_error("Cannot read audio stream");
+            if (count < requested) break;
+        }
+        if (raw.isEmpty() || raw.size() > maxAudioBytes)
+            throw std::runtime_error("Input is empty or exceeds fixture size limit");
+    } else {
+        raw = readFile(a[4], maxAudioBytes);
+    }
     if (raw.size() % 2)
         throw std::runtime_error("PCM16 input has an incomplete sample");
     char error[512]{};

@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "PanelController.h"
+#include "theme.h"
+#include "PackInstaller.h"
+#include "GlobalShortcut.h"
+#include <QCommandLineParser>
+#include <QAudioDevice>
+#include <QMediaDevices>
+#include <QDir>
+#include <QGuiApplication>
+#include <QIcon>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QStandardPaths>
+#include <QTimer>
+#include <cstdio>
+#include <cstring>
+#ifdef DEWTYPE_LAYER_SHELL
+#include <LayerShellQt/Window>
+#endif
+
+namespace {
+const QString socketName = QStringLiteral("dewtype-desktop-actions-v1");
+int sendAction(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    const auto action = app.arguments().value(2).toLatin1();
+    if (action != "press" && action != "release" && action != "cancel") return 2;
+    QLocalSocket client;
+    client.connectToServer(socketName);
+    if (!client.waitForConnected(750)) return 1;
+    if (client.write(action + '\n') < 0) return 1;
+    client.flush();
+    if (client.bytesToWrite() && !client.waitForBytesWritten(750)) return 1;
+    if (!client.bytesAvailable() && !client.waitForReadyRead(750)) return 1;
+    return client.readLine() == "ok\n" ? 0 : 1;
+}
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && std::strcmp(argv[1], "--command") == 0) return sendAction(argc, argv);
+
+    QGuiApplication app(argc, argv);
+    app.setApplicationName("dewtype");
+    app.setApplicationDisplayName("Dewtype");
+    app.setApplicationVersion("0.0.0-dev");
+    app.setDesktopFileName("dewtype");
+    app.setWindowIcon(QIcon(":/dewtype.svg"));
+    QQuickStyle::setStyle("Material");
+
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addOption({"models", "Directory containing verified model packs.", "directory"});
+    parser.addOption({"edge", "Panel side: left or right.", "side", "right"});
+    parser.addOption({"still", "Disable panel and waveform animations."});
+    parser.addOption({"compositor-commands", "Allow same-user compositor bindings to control recording."});
+    parser.addOption({"solid", "Disable the translucent panel surface."});
+    parser.addOption({"windowed", "Open as a normal window instead of an edge panel."});
+#ifdef DEWTYPE_FIXTURE_MODE
+    parser.addOption({"fixture", "QA only: use a local raw PCM fixture instead of the microphone.", "file"});
+    parser.addOption({"verify-copy", "QA only: copy synthetic transcription to an isolated compositor clipboard."});
+    parser.addOption({"verify-portal", "QA only: use an isolated mock shortcut portal for the fixture test."});
+    parser.addOption({"qa-list-audio", "QA only: list explicitly created Dewtype virtual inputs."});
+    parser.addOption({"qa-mic", "QA only: capture on a named Dewtype virtual input; no default fallback.", "device"});
+    parser.addOption({"qa-mic-wav", "QA only: WAV to feed to the virtual sink.", "wav"});
+    parser.addOption({"qa-mic-sink", "QA only: virtual sink name.", "sink"});
+    parser.addOption({"verify-download", "QA only: fetch and verify models to an explicit temporary directory."});
+    parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
+#endif
+    parser.process(app);
+    const auto side = parser.value("edge");
+    if (side != "left" && side != "right") return 2;
+    const auto models = parser.isSet("models") ? QDir(parser.value("models")).absolutePath()
+        : QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath("models");
+#ifdef Q_OS_WIN
+    const QString worker = QDir(app.applicationDirPath()).filePath("dewtype-recognize.exe");
+#else
+    const QString worker = QDir(app.applicationDirPath()).filePath("dewtype-recognize");
+#endif
+    QString fixture;
+    QByteArray qaDevice;
+    bool portalTest = false;
+    bool downloadTest = false;
+    [[maybe_unused]] bool copyTest = false;
+#ifdef DEWTYPE_FIXTURE_MODE
+    fixture = parser.value("fixture");
+    if (parser.isSet("qa-list-audio")) {
+        for (const auto &device : QMediaDevices::audioInputs())
+            if (device.id().startsWith("dewtype_qa_")) std::puts(device.id().constData());
+        return 0;
+    }
+    qaDevice = parser.value("qa-mic").toUtf8();
+    if (!qaDevice.isEmpty()
+        && (!qaDevice.startsWith("dewtype_qa_") || !parser.value("qa-mic-sink").startsWith("dewtype_qa_")
+            || parser.value("qa-mic-wav").isEmpty() || !fixture.isEmpty()
+            || !parser.isSet("verify-fixture") || parser.isSet("verify-portal"))) return 2;
+    portalTest = parser.isSet("verify-portal");
+    downloadTest = parser.isSet("verify-download");
+    copyTest = parser.isSet("verify-copy");
+    if (copyTest && (fixture.isEmpty() || !parser.isSet("verify-fixture")
+                    || qEnvironmentVariable("DEWTYPE_QA_ISOLATED_CLIPBOARD") != qEnvironmentVariable("XDG_RUNTIME_DIR")
+                    || !qEnvironmentVariable("XDG_RUNTIME_DIR").startsWith("/tmp/dewtype-sway."))) return 2;
+    if (portalTest && (!qEnvironmentVariableIsSet("DEWTYPE_QA_PRIVATE_BUS") || fixture.isEmpty()
+                      || !parser.isSet("verify-fixture"))) return 2;
+    if (downloadTest && !parser.isSet("models")) return 2;
+#endif
+    PanelController backend(models, worker, fixture, qaDevice);
+    Theme theme;
+    PackInstaller packs(models);
+    GlobalShortcut shortcut(!portalTest && (!fixture.isEmpty() || downloadTest));
+    QObject::connect(&shortcut, &GlobalShortcut::pressed, &backend, &PanelController::begin);
+    QObject::connect(&shortcut, &GlobalShortcut::released, &backend, &PanelController::finish);
+    QObject::connect(&shortcut, &GlobalShortcut::interrupted, &backend, &PanelController::cancel);
+    QObject::connect(&backend, &PanelController::changed, &packs, [&] { packs.setLanguage(backend.language()); });
+
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("backend", &backend);
+    engine.rootContext()->setContextProperty("packs", &packs);
+    engine.rootContext()->setContextProperty("globalShortcut", &shortcut);
+    engine.rootContext()->setContextProperty("theme", &theme);
+    engine.rootContext()->setContextProperty("stillMode", parser.isSet("still"));
+    engine.rootContext()->setContextProperty("solidMode", parser.isSet("solid"));
+    engine.load(QUrl("qrc:/Main.qml"));
+    if (engine.rootObjects().isEmpty()) return 1;
+    const auto window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    if (!window) return 1;
+
+    const bool visualPreview = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
+    bool fixtureTest = false;
+#ifdef DEWTYPE_FIXTURE_MODE
+    fixtureTest = parser.isSet("verify-fixture");
+    if (fixtureTest && fixture.isEmpty() && qaDevice.isEmpty()) return 2;
+#endif
+#ifdef DEWTYPE_LAYER_SHELL
+    if (!visualPreview && !parser.isSet("windowed") && app.platformName().startsWith("wayland")) {
+        auto *surface = LayerShellQt::Window::get(window);
+        surface->setScope(QStringLiteral("dewtype-edge"));
+        surface->setLayer(LayerShellQt::Window::LayerTop);
+        surface->setAnchors(side == "left" ? LayerShellQt::Window::AnchorLeft : LayerShellQt::Window::AnchorRight);
+        surface->setMargins(QMargins(16, 0, 16, 0));
+        surface->setExclusiveZone(0);
+        surface->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+        surface->setActivateOnShow(false);
+        surface->setWantsToBeOnActiveScreen(true);
+    }
+#endif
+    QLocalServer server;
+    server.setSocketOptions(QLocalServer::UserAccessOption);
+    if (parser.isSet("compositor-commands") && !visualPreview && !fixtureTest && !downloadTest && !server.listen(socketName)) {
+        // A crash may leave a Unix socket on disk; remove only after proving the name refuses connections.
+        QLocalSocket check;
+        check.connectToServer(socketName);
+        const bool connected = check.waitForConnected(300);
+        if (connected || check.error() != QLocalSocket::ConnectionRefusedError
+            || !QLocalServer::removeServer(socketName) || !server.listen(socketName)) {
+            std::fputs("Dewtype action socket is already in use or unavailable.\n", stderr);
+            return 1;
+        }
+    }
+    QObject::connect(&server, &QLocalServer::newConnection, &app, [&] {
+        while (auto *client = server.nextPendingConnection()) {
+            client->setReadBufferSize(24);
+            QObject::connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+            QTimer::singleShot(1000, client, [client] { client->disconnectFromServer(); });
+            auto read = [&backend, client] {
+                if (!client->canReadLine()) return;
+                const auto command = client->readLine(24).trimmed();
+                if (command == "press") backend.begin();
+                else if (command == "release") backend.finish();
+                else if (command == "cancel") backend.cancel();
+                else { client->disconnectFromServer(); return; }
+                client->write("ok\n");
+                client->disconnectFromServer();
+            };
+            QObject::connect(client, &QLocalSocket::readyRead, client, read);
+            read();
+        }
+    });
+
+    if (!downloadTest) window->show();
+#ifdef DEWTYPE_FIXTURE_MODE
+    if (downloadTest) {
+        bool testingPersian = false;
+        QObject::connect(&packs, &PackInstaller::changed, &app, [&] {
+            if (!packs.problem().isEmpty()) {
+                std::fprintf(stderr, "%s\n", qPrintable(packs.problem()));
+                QCoreApplication::exit(1);
+            } else if (!packs.running() && packs.installed()) {
+                if (testingPersian) {
+                    QCoreApplication::exit(0);
+                    return;
+                }
+                testingPersian = true;
+                packs.setLanguage("fa");
+                if (packs.installed()) QCoreApplication::exit(0);
+                else packs.download();
+            }
+        });
+        QTimer::singleShot(0, &app, [&] {
+            if (packs.installed()) {
+                testingPersian = true;
+                packs.setLanguage("fa");
+                if (!packs.installed()) packs.download();
+            } else {
+                packs.download();
+            }
+        });
+        QTimer::singleShot(150000, &app, [] { QCoreApplication::exit(5); });
+        return app.exec();
+    }
+    QProcess player;
+    bool startedCopy = false;
+    if (fixtureTest) {
+        const auto shot = parser.value("verify-fixture");
+        QObject::connect(&backend, &PanelController::changed, &app, [&, shot] {
+            if (backend.state() == "error") {
+                std::fprintf(stderr, "%s\n", qPrintable(backend.message()));
+                QCoreApplication::exit(1);
+            } else if (backend.state() == "ready") {
+                if (copyTest && !startedCopy) {
+                    startedCopy = true;
+                    backend.copy();
+                    return;
+                }
+                if (copyTest && !backend.message().startsWith("Copied")) {
+                    QCoreApplication::exit(7);
+                    return;
+                }
+                QTimer::singleShot(180, &app, [&backend, shot, window, copyTest] {
+                    const QString words = backend.transcript().toLower();
+                    if (!words.contains("library") || !words.contains("morning") || !words.contains("notebook")) {
+                        QCoreApplication::exit(3);
+                        return;
+                    }
+                    if (!window->grabWindow().save(shot)) QCoreApplication::exit(4);
+                    else if (!copyTest) QCoreApplication::exit(0);
+                    else QTimer::singleShot(1600, qApp, [] { QCoreApplication::exit(0); });
+                });
+            }
+        });
+        if (!qaDevice.isEmpty()) {
+            QTimer::singleShot(180, &app, [&] {
+                backend.begin();
+                if (backend.state() != "listening") { QCoreApplication::exit(2); return; }
+                player.start("paplay", {"--device=" + parser.value("qa-mic-sink"), parser.value("qa-mic-wav")});
+            });
+            QObject::connect(&player, &QProcess::finished, &app, [&](int code, QProcess::ExitStatus status) {
+                if (code != 0 || status != QProcess::NormalExit) { QCoreApplication::exit(6); return; }
+                QTimer::singleShot(300, &app, [&] { backend.finish(); });
+            });
+            QObject::connect(&player, &QProcess::errorOccurred, &app, [](QProcess::ProcessError) { QCoreApplication::exit(6); });
+        } else if (portalTest) {
+            QTimer::singleShot(180, &app, [&shortcut] { shortcut.toggle(); });
+        } else QTimer::singleShot(180, &app, [&backend] {
+            backend.begin();
+            if (backend.state() != "listening") { QCoreApplication::exit(2); return; }
+            backend.cancel();
+            if (backend.state() != "idle") { QCoreApplication::exit(2); return; }
+            backend.begin();
+            if (backend.state() != "listening") { QCoreApplication::exit(2); return; }
+            backend.finish();
+            if (backend.state() != "processing") QCoreApplication::exit(2);
+        });
+        QTimer::singleShot(12000, &app, [] { QCoreApplication::exit(5); });
+    }
+#endif
+    if (visualPreview) {
+        const auto shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT");
+        QTimer::singleShot(900, &app, [window, shot] {
+            QCoreApplication::exit(window->grabWindow().save(shot) ? 0 : 1);
+        });
+    }
+    return app.exec();
+}
