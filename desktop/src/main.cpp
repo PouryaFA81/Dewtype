@@ -3,10 +3,13 @@
 #include "theme.h"
 #include "PackInstaller.h"
 #include "GlobalShortcut.h"
+#include "FileTranscription.h"
+#include "FilePicker.h"
 #include <QCommandLineParser>
 #include <QAudioDevice>
 #include <QMediaDevices>
 #include <QDir>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLocalServer>
@@ -70,6 +73,13 @@ int main(int argc, char **argv)
     parser.addOption({"qa-mic", "QA only: capture on a named Dewtype virtual input; no default fallback.", "device"});
     parser.addOption({"qa-mic-wav", "QA only: WAV to feed to the virtual sink.", "wav"});
     parser.addOption({"qa-mic-sink", "QA only: virtual sink name.", "sink"});
+    parser.addOption({"qa-media", "QA only: open an explicit synthetic audio or video file.", "file"});
+    parser.addOption({"qa-media-output", "QA only: new temporary directory for export and the workspace screenshot.", "directory"});
+    parser.addOption({"qa-media-interrupt", "QA only: checkpoint after the first completed part and exit."});
+    parser.addOption({"qa-media-resume", "QA only: restore the previous checkpoint and continue."});
+    parser.addOption({"qa-media-language", "QA only: media recognition language.", "language", "en"});
+    parser.addOption({"qa-media-no-audio", "QA only: expect the selected media to contain no audio."});
+    parser.addOption({"qa-media-multi", "QA only: require at least two time-ordered transcript sections."});
     parser.addOption({"verify-download", "QA only: fetch and verify models to an explicit temporary directory."});
     parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
 #endif
@@ -88,6 +98,8 @@ int main(int argc, char **argv)
     bool portalTest = false;
     bool downloadTest = false;
     [[maybe_unused]] bool copyTest = false;
+    QString mediaTest, mediaOut;
+    [[maybe_unused]] bool interruptTest = false, resumeTest = false;
 #ifdef DEWTYPE_FIXTURE_MODE
     fixture = parser.value("fixture");
     if (parser.isSet("qa-list-audio")) {
@@ -102,6 +114,12 @@ int main(int argc, char **argv)
             || !parser.isSet("verify-fixture") || parser.isSet("verify-portal"))) return 2;
     portalTest = parser.isSet("verify-portal");
     downloadTest = parser.isSet("verify-download");
+    mediaTest = parser.value("qa-media");
+    mediaOut = parser.value("qa-media-output");
+    interruptTest = parser.isSet("qa-media-interrupt");
+    resumeTest = parser.isSet("qa-media-resume");
+    if ((interruptTest && resumeTest) || ((interruptTest || resumeTest) && mediaTest.isEmpty())) return 2;
+    if (!mediaTest.isEmpty() && (mediaOut.isEmpty() || !QDir(mediaOut).exists())) return 2;
     copyTest = parser.isSet("verify-copy");
     if (copyTest && (fixture.isEmpty() || !parser.isSet("verify-fixture")
                     || qEnvironmentVariable("DEWTYPE_QA_ISOLATED_CLIPBOARD") != qEnvironmentVariable("XDG_RUNTIME_DIR")
@@ -113,15 +131,25 @@ int main(int argc, char **argv)
     PanelController backend(models, worker, fixture, qaDevice);
     Theme theme;
     PackInstaller packs(models);
+    const auto path = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    const QString draft = interruptTest || resumeTest ? QDir(mediaOut).filePath("qa-draft.json")
+        : mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest
+            ? QDir(path).filePath("transcript-draft.json") : QString();
+    FileTranscription files(models, worker, draft);
+    FilePicker picker;
     GlobalShortcut shortcut(!portalTest && (!fixture.isEmpty() || downloadTest));
     QObject::connect(&shortcut, &GlobalShortcut::pressed, &backend, &PanelController::begin);
     QObject::connect(&shortcut, &GlobalShortcut::released, &backend, &PanelController::finish);
     QObject::connect(&shortcut, &GlobalShortcut::interrupted, &backend, &PanelController::cancel);
     QObject::connect(&backend, &PanelController::changed, &packs, [&] { packs.setLanguage(backend.language()); });
 
+    qmlRegisterUncreatableType<TranscriptParagraphs>("Dewtype", 1, 0, "TranscriptParagraphs",
+                                                   "Transcript paragraphs are owned by the workspace");
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("packs", &packs);
+    engine.rootContext()->setContextProperty("files", &files);
+    engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("stillMode", parser.isSet("still"));
@@ -183,8 +211,67 @@ int main(int argc, char **argv)
         }
     });
 
-    if (!downloadTest) window->show();
+    if (!downloadTest && mediaTest.isEmpty()) window->show();
 #ifdef DEWTYPE_FIXTURE_MODE
+    if (!mediaTest.isEmpty()) {
+        const auto workspace = window->findChild<QQuickWindow *>("transcriptWorkspace");
+        if (!workspace) return 2;
+        workspace->show();
+        const auto language = parser.value("qa-media-language");
+        backend.setLanguage(language);
+        bool verified = false;
+        if (interruptTest) {
+            files.setKeepDraft(true);
+            QObject::connect(&files, &FileTranscription::chunkCommitted, &app, [&](qint64 ms) {
+                if (ms == 24000) QCoreApplication::exit(QFileInfo::exists(draft) ? 0 : 8);
+            });
+        }
+        if (resumeTest && !files.resumable()) return 8;
+        QObject::connect(&files, &FileTranscription::updated, &app, [&] {
+            if (verified || files.active()) return;
+            if (files.state() == "error") {
+                if (parser.isSet("qa-media-no-audio") && files.paragraphs()->rowCount() == 0
+                    && files.message().contains("audio track")) {
+                    QCoreApplication::exit(0);
+                } else {
+                    std::fprintf(stderr, "%s\n", qPrintable(files.message()));
+                    QCoreApplication::exit(1);
+                }
+                return;
+            }
+            if (files.state() != "done") return;
+            verified = true;
+            if (parser.isSet("qa-media-no-audio")) { QCoreApplication::exit(3); return; }
+            const auto entries = files.paragraphs()->entries();
+            if (entries.isEmpty() || (parser.isSet("qa-media-multi") && entries.size() < 2 && !resumeTest)) {
+                QCoreApplication::exit(3); return;
+            }
+            const auto lead = entries.first().text.toLower();
+            if (language == "fa" ? !lead.contains(QString::fromUtf8("سلام")) : !lead.contains("library")) {
+                std::fprintf(stderr, "Expected synthetic words do not match (%s)\n", qPrintable(lead));
+                QCoreApplication::exit(3);
+                return;
+            }
+            for (qsizetype i = 1; i < entries.size(); ++i)
+                if (entries[i - 1].startMs >= entries[i].startMs) { QCoreApplication::exit(4); return; }
+            files.paragraphs()->edit(0, entries.first().text + QString::fromUtf8("\nQA <&> فارسی"));
+            for (const QString ext : {"txt", "md", "docx"}) {
+                const auto dest = QUrl::fromLocalFile(QDir(mediaOut).filePath("transcript." + ext));
+                if (!files.exportTo(dest, ext, true)) { QCoreApplication::exit(5); return; }
+            }
+            std::printf("%d timed paragraph(s); %lld ms of decoded source.\n", files.paragraphs()->rowCount(),
+                        static_cast<long long>(files.audioMs()));
+            QTimer::singleShot(220, &app, [workspace, mediaOut] {
+                QCoreApplication::exit(workspace->grabWindow().save(QDir(mediaOut).filePath("transcript.png")) ? 0 : 6);
+            });
+        });
+        QTimer::singleShot(160, &app, [&] {
+            if (resumeTest) files.resume();
+            else files.start(QUrl::fromLocalFile(mediaTest), language);
+        });
+        QTimer::singleShot(90000, &app, [] { QCoreApplication::exit(7); });
+        return app.exec();
+    }
     if (downloadTest) {
         bool testingPersian = false;
         QObject::connect(&packs, &PackInstaller::changed, &app, [&] {

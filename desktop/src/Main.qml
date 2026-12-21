@@ -13,6 +13,8 @@ Window {
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
 
+    Workspace { id: workspace; objectName: "transcriptWorkspace" }
+
     readonly property bool listening: backend.state === "listening"
     readonly property bool processing: backend.state === "processing"
     readonly property bool busy: listening || processing
@@ -46,6 +48,11 @@ Window {
                 Label { text: qsTr("Offline dictation"); color: panel.subdued; font.pixelSize: 12 }
             }
             Item { Layout.fillWidth: true }
+            ToolButton {
+                text: qsTr("Files")
+                Accessible.name: qsTr("Open transcription workspace")
+                onClicked: { workspace.show(); workspace.requestActivate() }
+            }
             ToolButton {
                 text: "×"
                 Accessible.name: qsTr("Close Dewtype")

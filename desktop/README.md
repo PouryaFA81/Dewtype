@@ -25,3 +25,9 @@ The release-style build does not have fixture injection switches. Compile the de
 - `dewtype --models TEMP_DIRECTORY --verify-download` verifies downloading the pinned English, Persian and VAD assets to a fresh temporary directory without a mic.
 - The real Qt audio path was exercised using a temporary PipeWire/Pulse null sink and remapped test source. Only a QA source with the `dewtype_qa_` prefix can be selected by the test switch. Do not use the physical mic for unattended tests.
 - Verify explicit copy in an isolated Wayland compositor with a fresh runtime directory; never read the main session's clipboard as test evidence. See the guarded `--verify-copy` QA option.
+
+## Media workspace
+
+Open **Files**, choose local audio/video (or drop it into the window), and edit the timestamped text. Export TXT, Markdown, or DOCX. For a resumable draft, opt into **Keep draft locally**; only timestamps, the editable text and the identity of the selected source are saved in the app's data directory. Source files remain untouched. Drafts are not uploaded. Raw audio decoded for a job stays in bounded memory. The workspace requires a trusted local FFmpeg install.
+
+The QA build can run `--qa-media FILE --qa-media-output TEMP_DIRECTORY` with synthetic source only. Add `--qa-media-language fa` for Persian, `--qa-media-no-audio` for a video with no audio track, or `--qa-media-multi` for a long fixture. To exercise stop and resume, run `--qa-media-interrupt` first then `--qa-media-resume` with the same synthetic media and temporary output directory; it verifies the saved position on both sides of a process restart.

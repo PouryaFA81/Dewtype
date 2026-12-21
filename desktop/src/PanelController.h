@@ -18,6 +18,7 @@ class PanelController final : public QObject {
     Q_PROPERTY(qreal level READ level NOTIFY changed)
 public:
     PanelController(QString modelDir, QString worker, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
+    ~PanelController() override;
     QString state() const { return state_; }
     QString message() const { return message_; }
     QString transcript() const { return transcript_; }

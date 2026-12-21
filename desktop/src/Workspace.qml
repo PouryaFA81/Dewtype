@@ -1,0 +1,230 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: workspace
+    visible: false
+    transientParent: null
+    width: 780
+    height: 630
+    minimumWidth: 460
+    minimumHeight: 390
+    title: qsTr("Dewtype · Transcripts")
+    color: theme.light ? "#faf1e7" : "#151116"
+    Material.theme: theme.light ? Material.Light : Material.Dark
+    Material.accent: theme.accent
+    readonly property color ink: theme.light ? "#252021" : "#f7f0e9"
+    readonly property color muted: theme.light ? "#655658" : "#c4b6be"
+    readonly property color plate: theme.light ? "#f1e4da" : "#231b23"
+    readonly property color stroke: theme.light ? "#ccbfb7" : "#4c3f4a"
+    property string saveFormat: "txt"
+    property string pendingFormat: "txt"
+    property bool timestamps: true
+    property bool dirty: false
+    property url pendingSource
+
+    function openSource(file) {
+        if (files.active) return
+        if (dirty || paragraphs.count > 0) {
+            pendingSource = file
+            replace.open()
+        } else {
+            files.start(file, backend.language)
+        }
+    }
+
+    Connections {
+        target: picker
+        function onOpened(path) { workspace.openSource(path) }
+        function onSaved(path) {
+            if (files.exportTo(path, workspace.pendingFormat, workspace.timestamps)) workspace.dirty = false
+        }
+    }
+    Dialog {
+        id: replace
+        title: qsTr("Start a new transcript?")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            text: qsTr("This replaces the transcript in the workspace. Export anything you want to keep first.")
+            width: 310
+            wrapMode: Text.Wrap
+        }
+        onAccepted: {
+            files.start(workspace.pendingSource, backend.language)
+            if (files.active) workspace.dirty = false
+        }
+    }
+    Dialog {
+        id: discard
+        title: qsTr("Clear the transcript?")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {
+            text: qsTr("This removes the current workspace and its saved draft, but leaves the original recording untouched.")
+            width: 310
+            wrapMode: Text.Wrap
+        }
+        onAccepted: {
+            files.clearDraft()
+            if (files.state === "idle") workspace.dirty = false
+        }
+    }
+    DropArea {
+        id: dropTarget
+        anchors.fill: parent
+        enabled: !files.active
+        onDropped: function(drop) {
+            if (drop.hasUrls && drop.urls.length === 1) {
+                workspace.openSource(drop.urls[0])
+                drop.acceptProposedAction()
+            }
+        }
+    }
+
+    ColumnLayout {
+        anchors { fill: parent; margins: 22 }
+        spacing: 14
+        RowLayout {
+            Layout.fillWidth: true
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+                Label { text: qsTr("Transcripts"); color: workspace.ink; font.pixelSize: 29; font.weight: Font.DemiBold }
+                Label {
+                    text: qsTr("Audio and video · transcribed on this device")
+                    color: workspace.muted
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+            }
+            ComboBox {
+                model: [qsTr("English"), qsTr("Persian")]
+                currentIndex: backend.language === "fa" ? 1 : 0
+                enabled: !files.active && !packs.running && backend.state !== "listening" && backend.state !== "processing"
+                onActivated: backend.language = currentIndex ? "fa" : "en"
+                Accessible.name: qsTr("Transcription language")
+            }
+            Button {
+                text: files.active ? qsTr("Cancel") : qsTr("Open file")
+                highlighted: true
+                enabled: !picker.busy
+                onClicked: files.active ? files.cancel() : picker.openMedia()
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Label {
+                text: files.sourceName
+                Layout.fillWidth: true
+                color: workspace.muted
+                elide: Text.ElideMiddle
+            }
+            CheckBox {
+                text: qsTr("Keep draft locally")
+                checked: files.keepDraft
+                onToggled: files.keepDraft = checked
+            }
+            Button { text: qsTr("Resume"); visible: files.resumable; onClicked: files.resume() }
+            Button {
+                text: qsTr("Clear")
+                visible: files.sourceName.length > 0
+                enabled: !files.active
+                onClicked: discard.open()
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 20
+            color: workspace.plate
+            border.width: 1
+            border.color: dropTarget.containsDrag ? theme.accent : workspace.stroke
+
+            Loader {
+                anchors.centerIn: parent
+                active: paragraphs.count === 0
+                width: Math.min(parent.width - 32, 330)
+                sourceComponent: ColumnLayout {
+                    spacing: 8
+                    Label {
+                        text: files.sourceName.length ? files.sourceName : qsTr("Bring a recording")
+                        color: workspace.ink
+                        font.pixelSize: 22
+                        horizontalAlignment: Qt.AlignHCenter
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Label {
+                        text: files.sourceName.length ? files.message : qsTr("Drop an audio or video file here, or choose Open file.")
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                        horizontalAlignment: Qt.AlignHCenter
+                        color: workspace.muted
+                    }
+                    ProgressBar { visible: files.active; indeterminate: true; Layout.fillWidth: true }
+                }
+            }
+
+            ListView {
+                id: paragraphs
+                anchors { fill: parent; margins: 12 }
+                clip: true
+                spacing: 9
+                model: files.paragraphs
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {}
+                delegate: ColumnLayout {
+                    id: row
+                    required property int index
+                    required property string stamp
+                    required property string content
+                    width: ListView.view.width - 14
+                    spacing: 0
+                    Label { text: row.stamp; color: workspace.muted; font.pixelSize: 12; leftPadding: 10 }
+                    TextArea {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.max(54, contentHeight + topPadding + bottomPadding)
+                        text: row.content
+                        wrapMode: TextEdit.Wrap
+                        selectByMouse: true
+                        color: workspace.ink
+                        Accessible.name: qsTr("Transcript at %1").arg(row.stamp)
+                        onTextChanged: if (activeFocus && text !== row.content) {
+                            files.paragraphs.edit(row.index, text)
+                            workspace.dirty = true
+                        }
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Label {
+                text: picker.error.length ? picker.error : files.message
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+                color: workspace.muted
+            }
+            CheckBox { text: qsTr("Timestamps"); checked: true; onToggled: workspace.timestamps = checked }
+            ComboBox {
+                id: format
+                model: [qsTr("Text"), qsTr("Markdown"), qsTr("Word")]
+                enabled: !picker.busy
+                onActivated: workspace.saveFormat = ["txt", "md", "docx"][currentIndex]
+                Accessible.name: qsTr("Export format")
+            }
+            Button {
+                text: qsTr("Export")
+                enabled: !files.active && paragraphs.count > 0 && !picker.busy
+                onClicked: { workspace.pendingFormat = workspace.saveFormat; picker.saveTranscript(workspace.pendingFormat) }
+            }
+        }
+    }
+}

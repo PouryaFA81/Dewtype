@@ -77,6 +77,21 @@ PanelController::PanelController(QString modelDir, QString worker, QString fixtu
     });
 }
 
+PanelController::~PanelController()
+{
+    state_ = "idle";
+    stopCapture();
+    processingLimit_.stop();
+    clipboardLimit_.stop();
+    for (auto *child : {&process_, &clipboard_}) {
+        child->disconnect(this);
+        if (child->state() != QProcess::NotRunning) {
+            child->kill();
+            child->waitForFinished(1000);
+        }
+    }
+}
+
 void PanelController::setStatus(const QString &state, const QString &message)
 {
     state_ = state;
