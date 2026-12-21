@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Dewtype
+Comment=Offline dictation and recording transcription
+Exec=dewtype
+TryExec=dewtype
+Icon=dewtype
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=dictation;speech;transcript;

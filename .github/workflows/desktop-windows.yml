@@ -1,0 +1,104 @@
+name: Dewtype Desktop - Windows build
+on:
+  push:
+    branches: [work/dewtype-desktop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    env:
+      VCPKG_DEFAULT_TRIPLET: x64-windows
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia qtshadertools
+          cache: true
+      - name: Prepare the x64 toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.1-x86_64-pc-windows-msvc --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "RUSTUP_TOOLCHAIN=1.100.1-x86_64-pc-windows-msvc" >> $env:GITHUB_ENV
+          vcpkg install zlib:x64-windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and run regression tests
+        shell: pwsh
+        run: |
+          cmake -S desktop -B build-desktop -G "Visual Studio 17 2022" -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DDEWTYPE_FIXTURE_MODE=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-desktop --config Release --parallel 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build-desktop --build-config Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Bundle testable release and isolated fixture builds
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = (Resolve-Path desktop/src).Path
+          # The runner's Qt binary kit omits the license texts. Fetch them
+          # from the matching official Qt source version, not the runner.
+          $qtLicenses = (New-Item 'qt-open-source-licenses' -ItemType Directory -Force).FullName
+          foreach ($license in @('LGPL-3.0-only', 'GPL-3.0-only', 'BSD-3-Clause', 'MIT', 'Apache-2.0')) {
+            $licenseUrl = "https://raw.githubusercontent.com/qt/qtbase/v6.8.3/LICENSES/$license.txt"
+            & curl.exe --fail --silent --show-error --location --retry 2 $licenseUrl -o (Join-Path $qtLicenses "$license.txt")
+            if ($LASTEXITCODE -ne 0) { throw "Missing Qt license: $license" }
+          }
+          function Stage-Build([string]$Name) {
+            $dest = (New-Item "stage/$Name" -ItemType Directory -Force).FullName
+            Copy-Item build-desktop/Release/dewtype.exe,build-desktop/Release/dewtype-recognize.exe $dest
+            $zlib = Get-ChildItem (Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows/bin') -File |
+              Where-Object { $_.Name -in @('zlib1.dll','zlib.dll','libz.dll') }
+            if (!$zlib) { throw 'Missing zlib runtime DLL' }
+            $zlib | Copy-Item -Destination $dest
+            & windeployqt --release --qmldir "$src" --dir "$dest" --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw (Join-Path $dest 'dewtype.exe')
+            if ($LASTEXITCODE -ne 0) { throw 'Qt deployment failed' }
+            if (!(Test-Path (Join-Path $dest 'platforms/qwindows.dll'))) { throw 'Missing Windows QPA plugin' }
+            # Keep only the native Windows backend. File imports use a separately
+            # installed FFmpeg CLI; do not redistribute Qt's codec binaries.
+            Get-ChildItem $dest -File | Where-Object { $_.Name -match '^(avcodec|avformat|avutil|avfilter|avdevice|swresample|swscale|dxcompiler|dxil)-?([0-9]+)?[.]dll$' } | Remove-Item
+            Remove-Item (Join-Path $dest 'multimedia/ffmpegmediaplugin.dll') -ErrorAction SilentlyContinue
+            Remove-Item (Join-Path $dest 'qmltooling') -Recurse -ErrorAction SilentlyContinue
+            if (!(Test-Path (Join-Path $dest 'multimedia/windowsmediaplugin.dll'))) { throw 'Missing native multimedia backend' }
+            Copy-Item LICENSE,NOTICE,desktop/theme-template.LICENSE,desktop/WINDOWS_TEST_BUILD.md $dest
+            Copy-Item (Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows/share/zlib/copyright') (Join-Path $dest 'zlib-LICENSE.txt')
+            Copy-Item $qtLicenses (Join-Path $dest 'Qt-licenses') -Recurse
+            $sha = (Get-FileHash (Join-Path $dest 'dewtype.exe') -Algorithm SHA256).Hash
+            "$sha  dewtype.exe" | Set-Content -Encoding ascii (Join-Path $dest 'APP-SHA256.txt')
+            $env:GITHUB_SHA | Set-Content -Encoding ascii (Join-Path $dest 'SOURCE-COMMIT.txt')
+            Compress-Archive -Path $dest -DestinationPath "$Name.zip"
+            $sha = (Get-FileHash "$Name.zip" -Algorithm SHA256).Hash
+            "$sha  $Name.zip" | Set-Content -Encoding ascii "$Name.zip.sha256"
+          }
+          Stage-Build 'Dewtype-Desktop-0.1.0-windows-x64'
+          cmake -S desktop -B build-desktop -DDEWTYPE_FIXTURE_MODE=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-desktop --config Release --parallel 3 --target dewtype
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Stage-Build 'Dewtype-windows-x64-fixture-QA'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Dewtype-windows-x64-build-only
+          path: |
+            Dewtype-Desktop-0.1.0-windows-x64.zip
+            Dewtype-Desktop-0.1.0-windows-x64.zip.sha256
+            Dewtype-windows-x64-fixture-QA.zip
+            Dewtype-windows-x64-fixture-QA.zip.sha256
+          if-no-files-found: error
+          retention-days: 7

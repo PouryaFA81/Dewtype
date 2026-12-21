@@ -62,3 +62,13 @@ The export tests read the DOCX back with a trimmed port of the DOCX reader from 
 
 All commits and merged pull requests up to 0.4.0 are by the project owner, so the relicense needs no outside consent.
 Outside MIT code can still be included later, keeping its notice in NOTICE.
+
+## Desktop preview
+
+The desktop preview dynamically uses Qt 6 Core/Gui/Quick/Quick Controls/Multimedia/Network/DBus
+(LGPL-3.0 or compatible GPL terms), zlib (zlib), and on Linux optionally LayerShellQt
+(LGPL-2.1-only OR LGPL-3.0-only, use the LGPL-3.0 option). The TinyASR engine and VAD use the same
+pinned versions as Android. The optional Wayland clipboard helper is the separately installed
+wl-clipboard CLI (GPL-3.0-or-later); it is not bundled. The Omarchy theme watcher uses the MIT
+template noted in NOTICE. Recheck and ship all required notices for the exact packaged versions
+when producing distributable binaries.

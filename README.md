@@ -163,6 +163,12 @@ To use a server you run, add or edit a profile, set the engine to **Own server**
 
 F-Droid metadata lives in `fastlane/`; a store listing is not submitted yet. See [docs/FDROID.md](docs/FDROID.md).
 
+## Desktop preview
+
+The desktop version lives in [desktop/](desktop/) and uses the same TinyASR model catalog as Android. It has push-to-talk and explicit clipboard copy, plus local audio/video transcription, editable timestamped text and TXT, Markdown or DOCX exports. The preview was verified on x86-64 Omarchy/Hyprland and an offline Windows 11 x64 VM using synthetic audio. Windows uses an opt-in Ctrl+Alt+Space shortcut. FFmpeg is required for media files.
+
+Desktop packages are not published here yet. See the [desktop build instructions](desktop/README.md), [Windows test-build notes](desktop/WINDOWS_TEST_BUILD.md), and [platform parity checklist](docs/DESKTOP_PARITY.md). The signed Android APK is a separate download.
+
 ## Build from source
 
 Requirements: **JDK 17** and an Android SDK with **API 35** (minimum SDK 26).
