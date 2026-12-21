@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageCatalog.h"
+#include "TranscriptGuard.h"
 #include "PanelController.h"
 #include "theme.h"
 #include "PackInstaller.h"
@@ -133,14 +134,15 @@ int main(int argc, char **argv)
     const auto downloadLanguage = parser.value("qa-download-language");
     if (!downloadLanguage.isEmpty() && (!downloadTest || !recognitionRoute(downloadLanguage))) return 2;
 #endif
-    PanelController backend(models, worker, fixture, qaDevice);
+    TranscriptPolicy policy(mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest);
+    PanelController backend(models, worker, policy, fixture, qaDevice);
     Theme theme;
     PackInstaller packs(models);
     const auto path = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     const QString draft = interruptTest || resumeTest ? QDir(mediaOut).filePath("qa-draft.json")
         : mediaTest.isEmpty() && fixture.isEmpty() && qaDevice.isEmpty() && !downloadTest
             ? QDir(path).filePath("transcript-draft.json") : QString();
-    FileTranscription files(models, worker, draft);
+    FileTranscription files(models, worker, policy, draft);
     FilePicker picker;
     GlobalShortcut shortcut(!portalTest && (!fixture.isEmpty() || downloadTest));
     QObject::connect(&shortcut, &GlobalShortcut::pressed, &backend, &PanelController::begin);
@@ -154,6 +156,7 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("packs", &packs);
     engine.rootContext()->setContextProperty("languageOptions", recognitionLanguages());
+    engine.rootContext()->setContextProperty("textPolicy", &policy);
     engine.rootContext()->setContextProperty("files", &files);
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);

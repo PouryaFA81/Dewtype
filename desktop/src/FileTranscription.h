@@ -9,6 +9,8 @@
 #include <QUrl>
 #include <QVector>
 
+class TranscriptPolicy;
+
 class TranscriptParagraphs final : public QAbstractListModel {
     Q_OBJECT
 public:
@@ -38,7 +40,7 @@ class FileTranscription final : public QObject {
     Q_PROPERTY(bool resumable READ resumable NOTIFY updated)
     Q_PROPERTY(TranscriptParagraphs *paragraphs READ paragraphs CONSTANT)
 public:
-    FileTranscription(QString models, QString worker, QString checkpoint = {}, QObject *parent = nullptr);
+    FileTranscription(QString models, QString worker, const TranscriptPolicy &policy, QString checkpoint = {}, QObject *parent = nullptr);
     ~FileTranscription() override;
     QString state() const { return state_; }
     QString message() const { return message_; }
@@ -71,6 +73,7 @@ private:
     bool sameSource() const;
     QString models_, worker_, input_, sourceName_, language_, ffmpeg_;
     QString validSourceCanonical_, checkpoint_;
+    const TranscriptPolicy &policy_;
     qint64 sourceSize_{}, sourceMtime_{};
     bool keepDraft_{};
     QDateTime created_;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageCatalog.h"
 #include "PanelController.h"
+#include "TranscriptGuard.h"
 #include <QAudioDevice>
 #include <QClipboard>
 #include <QDir>
@@ -23,8 +24,8 @@ constexpr int maxRecordingSeconds = 60;
 constexpr qsizetype maxBytes = rate * maxRecordingSeconds * 2;
 }
 
-PanelController::PanelController(QString modelDir, QString worker, QString fixture, QByteArray qaDevice, QObject *parent)
-    : QObject(parent), modelDir_(std::move(modelDir)), worker_(std::move(worker)), fixture_(std::move(fixture)),
+PanelController::PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, QString fixture, QByteArray qaDevice, QObject *parent)
+    : QObject(parent), modelDir_(std::move(modelDir)), worker_(std::move(worker)), fixture_(std::move(fixture)), policy_(policy),
       message_(fixture_.isEmpty() ? tr("Hold to speak") : tr("Test audio · microphone off")), qaDevice_(std::move(qaDevice))
 {
     limit_.setSingleShot(true);
@@ -244,6 +245,7 @@ void PanelController::collectResult()
         if (!result.isEmpty() && !word["join"].toBool()) result += ' ';
         result += word["text"].toString();
     }
+    result = policy_.clean(result, language_);
     if (result.trimmed().isEmpty()) {
         setStatus("idle", tr("No speech detected."));
         return;

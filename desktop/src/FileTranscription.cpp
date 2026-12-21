@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageCatalog.h"
 #include "FileTranscription.h"
+#include "TranscriptGuard.h"
 #include "TranscriptExport.h"
 #include <QDir>
 #include <QFile>
@@ -78,8 +79,8 @@ QString TranscriptParagraphs::stamp(qint64 ms)
     return QString("%1:%2:%3").arg(s / 3600, 2, 10, '0').arg((s / 60) % 60, 2, 10, '0').arg(s % 60, 2, 10, '0');
 }
 
-FileTranscription::FileTranscription(QString models, QString worker, QString checkpoint, QObject *parent)
-    : QObject(parent), models_(std::move(models)), worker_(std::move(worker)), checkpoint_(std::move(checkpoint)),
+FileTranscription::FileTranscription(QString models, QString worker, const TranscriptPolicy &policy, QString checkpoint, QObject *parent)
+    : QObject(parent), models_(std::move(models)), worker_(std::move(worker)), checkpoint_(std::move(checkpoint)), policy_(policy),
       message_(tr("Drop an audio or video file to transcribe on this device."))
 {
     watchdog_.setSingleShot(true);
@@ -257,7 +258,7 @@ void FileTranscription::completed(int code, QProcess::ExitStatus status)
         if (!text.isEmpty() && !word["join"].toBool()) text += ' ';
         text += word["text"].toString();
     }
-    if (first >= 0) paragraphs_.append(first, text);
+    if (first >= 0) paragraphs_.append(first, policy_.clean(text, language_));
     if (audioMs_ <= cursorMs_ + stepMs) {
         finish();
     } else {

@@ -9,6 +9,8 @@
 #include <QTimer>
 #include <memory>
 
+class TranscriptPolicy;
+
 class PanelController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString state READ state NOTIFY changed)
@@ -17,7 +19,7 @@ class PanelController final : public QObject {
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
     Q_PROPERTY(qreal level READ level NOTIFY changed)
 public:
-    PanelController(QString modelDir, QString worker, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
+    PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
     ~PanelController() override;
     QString state() const { return state_; }
     QString message() const { return message_; }
@@ -37,6 +39,7 @@ private:
     void setStatus(const QString &state, const QString &message);
     void collectResult();
     QString modelDir_, worker_, fixture_;
+    const TranscriptPolicy &policy_;
     QString state_{"idle"}, message_, transcript_, language_{"en"};
     QByteArray audio_, qaDevice_;
     std::unique_ptr<QAudioSource> source_;

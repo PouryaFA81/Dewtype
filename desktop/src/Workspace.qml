@@ -74,6 +74,27 @@ ApplicationWindow {
             if (files.state === "idle") workspace.dirty = false
         }
     }
+    Dialog {
+        id: textSettings
+        title: qsTr("Transcript settings")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Close
+        ColumnLayout {
+            width: 310
+            CheckBox {
+                text: qsTr("Filter repeated and stray words")
+                checked: textPolicy.guardEnabled
+                enabled: !files.active && backend.state !== "listening" && backend.state !== "processing"
+                onToggled: textPolicy.guardEnabled = checked
+            }
+            Label {
+                text: qsTr("Applies to new dictation and file transcripts. Turn it off to keep every recognized word, including mixed scripts.")
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+        }
+    }
     DropArea {
         id: dropTarget
         anchors.fill: parent
@@ -116,6 +137,11 @@ ApplicationWindow {
                 highlighted: true
                 enabled: !picker.busy
                 onClicked: files.active ? files.cancel() : picker.openMedia()
+            }
+            ToolButton {
+                text: "⚙"
+                Accessible.name: qsTr("Transcript settings")
+                onClicked: textSettings.open()
             }
         }
 
