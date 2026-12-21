@@ -541,8 +541,11 @@ int main(int argc, char **argv)
 #endif
     if (visualPreview) {
         const auto shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT");
-        QTimer::singleShot(900, &app, [window, shot] {
-            QCoreApplication::exit(window->grabWindow().save(shot) ? 0 : 1);
+        QTimer::singleShot(900, &app, [window, shot, &backend] {
+            const auto match = window->findChild<QObject *>("panelLanguage");
+            const auto label = recognitionLanguages().value(backend.languageIndex()).toMap().value("label");
+            const bool displayed = match && !label.toString().isEmpty() && match->property("displayText") == label;
+            QCoreApplication::exit(displayed && window->grabWindow().save(shot) ? 0 : 1);
         });
     }
     return app.exec();

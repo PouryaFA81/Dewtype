@@ -18,6 +18,7 @@ class PanelController final : public QObject {
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QString transcript READ transcript NOTIFY changed)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
+    Q_PROPERTY(int languageIndex READ languageIndex NOTIFY changed)
     Q_PROPERTY(qreal level READ level NOTIFY changed)
 public:
     PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, OwnServer &server, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
@@ -26,6 +27,7 @@ public:
     QString message() const { return message_; }
     QString transcript() const { return transcript_; }
     QString language() const { return language_; }
+    int languageIndex() const;
     qreal level() const { return level_; }
     void setLanguage(const QString &language);
     Q_INVOKABLE void begin();

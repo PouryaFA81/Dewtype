@@ -159,3 +159,7 @@ Pull the repository, then repeat step 3. There is nothing to restart: the files 
 ## Rollback
 
 Keep the previous copy: `rsync -a /srv/dewtype-site/ /srv/dewtype-site.prev/` before each update, and swap back if needed.
+
+## Platform download maintenance
+
+The published Android APK is independent of the desktop previews. Update Android's version and tag in `version.json` and the matching static Android labels, filename and URLs in `index.html` together, so download works without JavaScript. Run `python3 website/deploy/check-android-release.py` from the repository root. Do not link a temporary CI artifact or the synthetic fixture archive as a public desktop download. When a desktop release is approved, use its tested artifacts and separate `desktop-v*` tag rather than triggering the Android `v*` release workflow.

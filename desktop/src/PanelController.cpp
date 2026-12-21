@@ -129,6 +129,12 @@ void PanelController::setStatus(const QString &state, const QString &message)
     emit changed();
 }
 
+int PanelController::languageIndex() const
+{
+    const auto *route = recognitionRoute(language_);
+    return route ? int(route - desktopLanguages) : -1;
+}
+
 void PanelController::setLanguage(const QString &language)
 {
     if (!recognitionRoute(language) || state_ == "listening" || state_ == "processing") return;

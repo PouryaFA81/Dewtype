@@ -97,3 +97,11 @@ if(BUILD_TESTING)
     add_test(NAME shared-transcript-guard COMMAND dewtype-text-guard-test
         "${CMAKE_CURRENT_SOURCE_DIR}/../app/src/test/resources/transcript-guard.tsv")
 endif()
+
+include(GNUInstallDirs)
+install(TARGETS dewtype dewtype-recognize RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES share/dewtype.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+install(FILES share/dewtype.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+install(FILES ../LICENSE ../NOTICE README.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+
+install(FILES LINUX_TEST_BUILD.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")

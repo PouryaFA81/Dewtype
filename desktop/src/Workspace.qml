@@ -549,7 +549,7 @@ ApplicationWindow {
                 model: languageOptions
                 textRole: "label"
                 valueRole: "code"
-                currentIndex: indexOfValue(backend.language)
+                currentIndex: backend.languageIndex
                 enabled: !files.active && !packs.running && backend.state !== "listening" && backend.state !== "processing"
                 onActivated: backend.language = currentValue
                 Accessible.name: qsTr("Transcription language")

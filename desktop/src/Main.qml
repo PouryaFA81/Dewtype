@@ -134,10 +134,11 @@ Window {
             Layout.fillWidth: true
             ComboBox {
                 Layout.fillWidth: true
+                objectName: "panelLanguage"
                 model: languageOptions
                 textRole: "label"
                 valueRole: "code"
-                currentIndex: indexOfValue(backend.language)
+                currentIndex: backend.languageIndex
                 enabled: !panel.busy && !packs.running
                 Accessible.name: qsTr("Recognition language")
                 onActivated: backend.language = currentValue

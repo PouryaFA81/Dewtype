@@ -3,15 +3,19 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, c) { return (c || document).querySelector(s); };
 
-  /* same-origin version label (website/version.json). Relative so it works at / and /Dewtype/. */
+  /* Android version and exact signed APK move together. Desktop previews have no release link. */
   fetch('version.json', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (v) {
-      if (!v || !v.version) return;
-      var label = 'v' + String(v.version).replace(/^v/, '');
-      document.querySelectorAll('[data-version]').forEach(function (el) {
-        el.textContent = label;
-      });
+      if (!v || !/^\\d+\\.\\d+\\.\\d+$/.test(String(v.version))) return;
+      var label = 'v' + String(v.version);
+      if (v.tag !== label) return;
+      var repo = 'https://github.com/PouryaFA81/Dewtype/releases/';
+      var filename = 'dewtype-' + label + '.apk';
+      document.querySelectorAll('[data-version]').forEach(function (el) { el.textContent = label; });
+      document.querySelectorAll('[data-android-filename]').forEach(function (el) { el.textContent = filename; });
+      document.querySelectorAll('[data-android-release]').forEach(function (el) { el.href = repo + 'tag/' + label; });
+      document.querySelectorAll('[data-android-download]').forEach(function (el) { el.href = repo + 'download/' + label + '/' + filename; });
     })
     .catch(function () {});
 

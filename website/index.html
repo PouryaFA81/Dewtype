@@ -4,31 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<title>Dewtype — Dictate anywhere. On your phone, in your words.</title>
-<meta name="description" content="Dewtype is a free, open-source Android dictation app: tap a floating droplet, speak, and text appears in any app. Transcribe meetings and lectures in the Files tab. Speech is recognised on your phone; your own server is optional.">
+<title>Dewtype | Offline dictation for Android and desktop</title>
+<meta name="description" content="Open-source offline dictation and recording transcription. Download Dewtype for Android or learn about the tested Linux and Windows desktop previews.">
 <link rel="canonical" href="https://pouryafa81.github.io/Dewtype/">
 <meta name="theme-color" content="#f4f7f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0f10" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dewtype">
-<meta property="og:title" content="Dewtype — Dictate anywhere. On your phone, in your words.">
-<meta property="og:description" content="A floating droplet for Android voice dictation, plus a Files tab for transcribing recordings. Speech is recognised on your phone in supported languages; your own server is optional.">
+<meta property="og:title" content="Dewtype | Offline dictation for Android and desktop">
+<meta property="og:description" content="Offline dictation and recording transcription for Android, with tested Linux and Windows desktop previews.">
 <meta property="og:url" content="https://pouryafa81.github.io/Dewtype/">
 <meta property="og:image" content="https://pouryafa81.github.io/Dewtype/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Dewtype droplet bubble with a waveform on an aqua background">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Dewtype — Dictate anywhere. On your phone, in your words.">
-<meta name="twitter:description" content="A floating droplet for Android voice dictation, plus a Files tab for transcribing recordings. Speech is recognised on your phone; your own server is optional.">
+<meta name="twitter:title" content="Dewtype | Offline dictation for Android and desktop">
+<meta name="twitter:description" content="Offline dictation and recording transcription for Android, with tested Linux and Windows desktop previews.">
 <meta name="twitter:image" content="https://pouryafa81.github.io/Dewtype/assets/og.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 <script src="assets/flag.js"></script>
-<script defer src="assets/app.js?v=4"></script>
+<script defer src="assets/app.js?v=5"></script>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -60,6 +60,7 @@
       <a href="#download">Download</a>
     </nav>
     <a class="btn btn-ghost nav-gh" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">GitHub</a>
+    <a class="btn btn-ghost nav-static" href="#download">Download</a>
     <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="navlinks"><span></span><span></span></button>
   </div>
 </header>
@@ -70,11 +71,11 @@
   <div class="wrap hero-in">
     <div class="hero-copy">
       <p class="pill reveal"><span class="dot"></span> Open source · <span data-version>v0.6.1</span> for Android 8+</p>
-      <h1 class="reveal d1">Dictate anywhere.<br><em>On your phone, in your words.</em></h1>
+      <h1 class="reveal d1">Dictate anywhere.<br><em>In your own words.</em></h1>
       <p class="lead reveal d2">Tap a floating droplet, speak, and the text appears in whatever app you are typing in. Speech is recognised <strong>on your phone</strong> with a language pack you download once, and it works offline. Prefer your own speech-to-text server? That is optional. No cloud, no accounts, no tracking.</p>
       <div class="cta reveal d3">
-        <a class="btn btn-primary" href="#download">Get Dewtype</a>
-        <a class="btn btn-ghost" href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a>
+        <a class="btn btn-primary" href="#download">Get Dewtype for Android</a>
+        <a class="btn btn-ghost" href="#desktop-preview">Explore desktop</a>
       </div>
       <ul class="chips reveal d4" aria-label="Highlights">
         <li>Works in any app</li><li>On-device by default</li><li>Supported languages</li><li>No analytics</li>
@@ -428,28 +429,61 @@
       <details><summary>Does my audio leave my phone?</summary><div><p>Not with an on-device profile. With an own-server profile, only to the URLs you set. If your server is on your home network or behind Tailscale, audio stays there. If you choose a public HTTPS address, it travels to that address, and nowhere else. Dewtype itself has no servers, analytics or telemetry.</p></div></details>
       <details><summary>Does it run speech recognition on the phone?</summary><div><p>Yes, by default. Dewtype downloads a language pack (about 30 to 37 MB) the first time and recognises speech offline with the open-source tinyasr engine. The app itself stays small; packs can be deleted in Settings.</p></div></details>
       <details><summary>Can I transcribe a recording I already have?</summary><div><p>Yes. Open the Files tab, or share a meeting, lecture or voice note from your recorder. Dewtype reads m4a, mp3, ogg, wav and more, on the phone or on your own server. You can resume a long job, then export TXT, Markdown or Word.</p></div></details>
-      <details><summary>Can I install it from Google Play or F-Droid?</summary><div><p>Not yet. For now, download the APK (<code>dewtype-v0.6.1.apk</code>) from the <a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">v0.6.1 GitHub Release</a>. An F-Droid or IzzyOnDroid listing is <a href="https://github.com/PouryaFA81/Dewtype/issues/15" rel="noopener">planned</a>. Android 13 and newer may ask you to allow restricted settings for sideloaded apps; the in-app setup explains how.</p></div></details>
+      <details><summary>Can I install it from Google Play or F-Droid?</summary><div><p>Not yet. For now, download the APK (<code data-android-filename>dewtype-v0.6.1.apk</code>) from the <a data-android-release href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener"><span data-version>v0.6.1</span> GitHub Release</a>. An F-Droid or IzzyOnDroid listing is <a href="https://github.com/PouryaFA81/Dewtype/issues/15" rel="noopener">planned</a>. Android 13 and newer may ask you to allow restricted settings for sideloaded apps; the in-app setup explains how.</p></div></details>
       <details><summary>Is it affiliated with Handy?</summary><div><p>No. Dewtype is independent. Its record, VAD, speech-to-text, cleanup and insert pipeline is inspired by <a href="https://github.com/cjpais/Handy" rel="noopener">Handy</a> by CJ Pais (MIT license).</p></div></details>
     </div>
   </div>
 </section>
 
-<section class="section download" id="download">
+<section class="section download" id="download" aria-labelledby="download-title">
   <div class="wrap">
     <div class="dl-card reveal">
       <svg class="dl-drop" viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><use href="#drop"/></svg>
-      <h2>Get Dewtype</h2>
-      <p class="sub"><span data-version>v0.6.1</span> for Android 8.0 and newer. Install the signed APK <code>dewtype-v0.6.1.apk</code> from the <a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">v0.6.1 GitHub Release</a>.</p>
-      <div class="cta center">
-        <a class="btn btn-primary btn-lg" href="https://github.com/PouryaFA81/Dewtype/releases/download/v0.6.1/dewtype-v0.6.1.apk" rel="noopener">Download <span data-version>v0.6.1</span></a>
-        <a class="btn btn-ghost btn-lg" href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">Release notes</a>
+      <h2 id="download-title">Get Dewtype</h2>
+      <p class="sub">Android has a signed release. Linux and Windows are desktop previews and don't have published downloads yet.</p>
+      <div class="platforms">
+        <article class="platform-card">
+          <p class="badge ok">Available</p>
+          <h3>Android</h3>
+          <p><span data-version>v0.6.1</span> for Android 8.0 and newer. Install the signed <code data-android-filename>dewtype-v0.6.1.apk</code>.</p>
+          <a class="btn btn-primary" data-android-download href="https://github.com/PouryaFA81/Dewtype/releases/download/v0.6.1/dewtype-v0.6.1.apk" rel="noopener">Download APK</a>
+          <a class="platform-link" data-android-release href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">Release notes</a>
+        </article>
+        <article class="platform-card">
+          <p class="badge">Preview</p>
+          <h3>Linux</h3>
+          <p>Tested on x86-64 Omarchy with Hyprland. Hold to talk from a small edge panel, then copy your dictation.</p>
+          <a class="platform-link" href="#desktop-preview">Linux setup notes</a>
+        </article>
+        <article class="platform-card">
+          <p class="badge">Preview</p>
+          <h3>Windows</h3>
+          <p>Tested in an offline Windows 11 x64 VM. Enable Ctrl+Alt+Space for push-to-talk, or use the panel buttons.</p>
+          <a class="platform-link" href="#desktop-preview">Windows setup notes</a>
+        </article>
       </div>
-      <ul class="dl-notes">
-        <li><span class="badge ok">Available</span> APK via GitHub Releases</li>
-        <li><span class="badge">Not yet</span> Google Play or F-Droid</li>
-        <li><span class="badge">Optional</span> your own speech-to-text server</li>
-      </ul>
     </div>
+  </div>
+</section>
+
+<section class="section tint" id="desktop-preview" aria-labelledby="desktop-title">
+  <div class="wrap">
+    <header class="sec-head reveal">
+      <p class="eyebrow">Desktop preview</p>
+      <h2 id="desktop-title">A small panel for speaking. A workspace for recordings.</h2>
+      <p class="sub">Keep quick dictation at the edge of your screen. Open a recording when you need timestamps, edits, or a transcript you can share.</p>
+    </header>
+    <div class="two">
+      <article class="card reveal">
+        <h3>Dictate offline</h3>
+        <p class="muted">Download a language pack once and recognise speech on your computer. On desktop, copy the result and paste it where you want it. Own-server dictation and transcript cleanup are off by default.</p>
+      </article>
+      <article class="card reveal d1">
+        <h3>Work with recordings</h3>
+        <p class="muted">Open audio or video, edit timestamped text, and export TXT, Markdown, or Word. FFmpeg is required for file imports. Linux edge-panel clipboard support uses wl-clipboard.</p>
+      </article>
+    </div>
+    <p class="desktop-footnote">The preview transcribes meeting and class recordings you import. It does not join live meetings, capture system audio, or translate subtitles.</p>
   </div>
 </section>
 </main>
@@ -458,7 +492,7 @@
   <div class="wrap foot-in">
     <div class="foot-brand"><img src="favicon.svg" width="26" height="26" alt=""><b>Dewtype</b></div>
     <p>Dewtype is an independent project inspired by <a href="https://github.com/cjpais/Handy" rel="noopener">Handy</a> by CJ Pais (MIT). It is not affiliated with Handy.</p>
-    <p><a href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a> · <a href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">Releases</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/LICENSE" rel="noopener">GPL-3.0-or-later</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">Contribute</a> · <a href="https://github.com/PouryaFA81/Dewtype/issues" rel="noopener">Issues</a></p>
+    <p><a href="https://github.com/PouryaFA81/Dewtype" rel="noopener">Source on GitHub</a> · <a data-android-release href="https://github.com/PouryaFA81/Dewtype/releases/tag/v0.6.1" rel="noopener">Releases</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/LICENSE" rel="noopener">GPL-3.0-or-later</a> · <a href="https://github.com/PouryaFA81/Dewtype/blob/main/CONTRIBUTING.md" rel="noopener">Contribute</a> · <a href="https://github.com/PouryaFA81/Dewtype/issues" rel="noopener">Issues</a></p>
   </div>
 </footer>
 </body>
