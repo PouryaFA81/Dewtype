@@ -12,9 +12,23 @@ cmake --build /tmp/dewtype-build --parallel 3
 /tmp/dewtype-build/dewtype
 ```
 
-Pick a language and press **Download** to fetch its pinned offline model. Desktop uses the same pack catalog as Android for fixed-language recognition. Core transcription has no network requirement after that. Hold the main button to speak, then release; **Start / Finish** is a toggle alternative. The mic closes on release, cancel, failure, or the 60-second preview limit. **Copy text** is explicit; Dewtype does not inject keystrokes into other applications. For a normal standard window, add `--windowed`; use `--edge left`, `--still`, or `--solid` to tune the panel. The dark workspace and opaque dark panel use a true-black base.
+Pick a language and press **Download** to fetch its pinned offline model. Desktop uses the same pack catalog as Android for fixed-language recognition. Core transcription has no network requirement after that. Hold the main button to speak, then release; **Start / Finish** is a toggle alternative. The mic closes on release, cancel, failure, or the 60-second preview limit. **Copy text** copies on demand. Compositor hotkey dictation copies the finished text automatically; Dewtype does not inject keystrokes into other applications. For a normal standard window, add `--windowed`; use `--edge left`, `--still`, or `--solid` to tune the panel. The dark workspace and opaque dark panel use a true-black base.
 
-**Shortcut** requests a system-wide hold shortcut via the Wayland GlobalShortcuts portal. On Hyprland, if it says the shortcut was registered but gives no trigger, locate the reported action with `hyprctl globalshortcuts` and bind that exact action via the compositor's `global` dispatcher. Alternatively, running with `--compositor-commands` enables same-user `dewtype --command press|release|cancel` hooks for an explicit desktop binding. That socket is off by default. The on-panel controls work without either option.
+On supported Wayland desktops, the edge panel starts as a small tab. Hover to preview the panel, click the tab to keep it open, and click the tab again or use **−** to minimize. The tab shows listening or processing activity without covering the screen.
+
+Choose **Auto-detect** for English/Persian dictation without switching the keyboard layout. It uses both verified offline packs (English and Persian), loading them sequentially if it needs to retry English. It picks a language per dictation, not per word. For other supported languages or for a locked language, select it directly or use a saved profile. The file workspace still uses its explicit language choice.
+
+**Shortcut** requests a system-wide hold shortcut via the Wayland GlobalShortcuts portal when compositor commands are off. On Hyprland, if it says the shortcut was registered but gives no trigger, locate the reported action with `hyprctl globalshortcuts` and bind that exact action via the compositor's `global` dispatcher. Alternatively, running with `--compositor-commands` enables same-user `dewtype --command press|release|toggle|cancel` hooks for an explicit desktop binding. That socket is off by default. The on-panel controls work without either option. On Omarchy (Hyprland Lua), the following user-level bindings were tested with US and Persian keyboard layouts. Remove conflicting dictation binds first and run Dewtype with the compositor flag at login:
+
+```lua
+local dewtype = '"/absolute/path/to/bin/dewtype" --command '
+o.bind_hold("code:108", "Dewtype: hold Right Alt", dewtype .. "press",
+    "Dewtype: release Right Alt", dewtype .. "release",
+    { ignore_mods = true, long_press = true, non_consuming = true })
+o.bind("Alt_R + SPACE", "Dewtype: start / stop dictation", dewtype .. "toggle")
+```
+
+The preview was tested with synthetic English, Persian, and silence; try natural speech on your own microphone before relying on recognition for important text.
 
 ## QA
 

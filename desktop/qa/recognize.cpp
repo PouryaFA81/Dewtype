@@ -30,15 +30,11 @@ QByteArray readFile(const QString &path, qint64 max)
     return bytes;
 }
 
-QJsonObject recognize(const QStringList &a)
+QByteArray readAudio(const QString &path)
 {
-    if (tinyasr_version() != 8)
-        throw std::runtime_error("Unexpected TinyASR ABI");
-    const auto pack = readFile(a[1], 64 * 1024 * 1024);
-    const auto vad = readFile(a[2], 4 * 1024 * 1024);
     QByteArray raw;
     constexpr qint64 maxAudioBytes = 2 * 16000 * 90;
-    if (a[4] == "-") {
+    if (path == "-") {
 #ifdef Q_OS_WIN
         if (_setmode(_fileno(stdin), _O_BINARY) == -1)
             throw std::runtime_error("Cannot set stdin binary mode");
@@ -55,8 +51,17 @@ QJsonObject recognize(const QStringList &a)
         if (raw.isEmpty() || raw.size() > maxAudioBytes)
             throw std::runtime_error("Input is empty or exceeds fixture size limit");
     } else {
-        raw = readFile(a[4], maxAudioBytes);
+        raw = readFile(path, maxAudioBytes);
     }
+    return raw;
+}
+
+QJsonObject recognize(const QString &packPath, const QString &vadPath, const QString &languages, const QByteArray &raw)
+{
+    if (tinyasr_version() != 8)
+        throw std::runtime_error("Unexpected TinyASR ABI");
+    const auto pack = readFile(packPath, 64 * 1024 * 1024);
+    const auto vad = readFile(vadPath, 4 * 1024 * 1024);
     if (raw.size() % 2)
         throw std::runtime_error("PCM16 input has an incomplete sample");
     char error[512]{};
@@ -66,12 +71,15 @@ QJsonObject recognize(const QStringList &a)
         tinyasr_free);
     if (!m)
         throw std::runtime_error(error);
-    const auto language = a[3].toUtf8();
-    bool available = false;
-    for (uint32_t i = 0; i < tinyasr_lang_count(m.get()); ++i)
-        available |= language == tinyasr_lang(m.get(), i);
-    if (!available)
-        throw std::runtime_error("Language is not in the selected model");
+    const auto language = languages.toUtf8();
+    const auto allowed = language.split(',');
+    for (const auto &code : allowed) {
+        bool available = false;
+        for (uint32_t i = 0; i < tinyasr_lang_count(m.get()); ++i)
+            available |= code == tinyasr_lang(m.get(), i);
+        if (!available)
+            throw std::runtime_error("Language is not in the selected model");
+    }
     const auto samples = static_cast<size_t>(raw.size() / 2);
     std::vector<float> pcm(samples);
     for (size_t i = 0; i < samples; ++i)
@@ -82,9 +90,6 @@ QJsonObject recognize(const QStringList &a)
         tinyasr_file_new(m.get(), pcm.data(), samples, language.constData(), 4), tinyasr_file_free);
     if (!job)
         throw std::runtime_error("Unable to start recognition");
-    const char *recognizedLanguage = tinyasr_file_lang(job.get());
-    if (!recognizedLanguage || language != recognizedLanguage)
-        throw std::runtime_error("Unexpected recognizer language");
     QJsonArray words;
     double lastStart = -0.05, lastEnd = -0.05;
     while (const char *result = tinyasr_file_next(job.get())) {
@@ -104,7 +109,10 @@ QJsonObject recognize(const QStringList &a)
             words.append(word);
         }
     }
-    return {{"language", a[3]}, {"seconds", duration}, {"words", words}};
+    const QByteArray detected(tinyasr_file_lang(job.get()));
+    if (!allowed.contains(detected))
+        throw std::runtime_error("Unexpected recognizer language");
+    return {{"language", QString::fromUtf8(detected)}, {"seconds", duration}, {"words", words}};
 }
 }
 
@@ -112,12 +120,20 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const auto args = app.arguments();
-    if (args.size() != 5) {
-        std::fputs("Usage: dewtype-recognize PACK.tzf VAD.onnx LANG INPUT.s16le\n", stderr);
+    if (args.size() != 5 && (args.size() != 6 || args[3] != "en,fa")) {
+        std::fputs("Usage: dewtype-recognize PACK.tzf VAD.onnx LANG INPUT.s16le [EN_FALLBACK.tzf]\n", stderr);
         return 2;
     }
     try {
-        const auto result = QJsonDocument(recognize(args)).toJson(QJsonDocument::Compact);
+        const auto audio = readAudio(args[4]);
+        auto decoded = recognize(args[1], args[2], args[3], audio);
+        // The compact bilingual pack sometimes misses English entirely. Route to the
+        // dedicated English decoder after its model has been freed, never in parallel.
+        if (args.size() == 6 && (decoded["language"] == QJsonValue("en") || decoded["words"].toArray().isEmpty())) {
+            const auto fallback = recognize(args[5], args[2], QStringLiteral("en"), audio);
+            if (!fallback["words"].toArray().isEmpty()) decoded = fallback;
+        }
+        const auto result = QJsonDocument(decoded).toJson(QJsonDocument::Compact);
         if (std::fwrite(result.constData(), 1, result.size(), stdout) != size_t(result.size())
             || std::fputc('\n', stdout) == EOF)
             throw std::runtime_error("Cannot write result");

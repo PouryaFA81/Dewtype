@@ -254,7 +254,7 @@ ApplicationWindow {
                         text: qsTr("Use")
                         Accessible.name: qsTr("Use %1").arg(modelData.name)
                         enabled: profileSettings.editingAllowed
-                        onClicked: { localProfiles.use(index); profileSettings.close() }
+                        onClicked: { backend.autoDetect = false; localProfiles.use(index); profileSettings.close() }
                     }
                     ToolButton {
                         text: qsTr("Edit")

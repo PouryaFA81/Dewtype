@@ -5,8 +5,14 @@ import QtQuick.Layouts
 
 Window {
     id: panel
-    width: 328
-    height: globalShortcut.available ? 370 : 330
+    property bool pinned: !compactEdge
+    property bool previewing: false
+    property bool suppressHover: false
+    readonly property bool expanded: !compactEdge || pinned || previewing
+    readonly property int railWidth: 30
+    width: compactEdge ? 328 + railWidth : 328
+    height: globalShortcut.available || compositorShortcuts ? 370 : 330
+    onExpandedChanged: edgeInput.showPanel(expanded)
     visible: false
     title: qsTr("Dewtype")
     color: "transparent"
@@ -21,6 +27,77 @@ Window {
     readonly property color ink: theme.light ? "#252021" : "#f7f0e9"
     readonly property color subdued: theme.light ? "#615658" : "#bcb0b4"
     readonly property color line: theme.light ? "#d1bfc2" : "#4b3b43"
+
+    Timer {
+        id: hidePreview
+        interval: 260
+        onTriggered: { panel.previewing = false; panel.suppressHover = false }
+    }
+
+    Item {
+        anchors.fill: parent
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) hidePreview.stop()
+                else if (compactEdge) hidePreview.restart()
+            }
+        }
+    }
+
+    Rectangle {
+        id: rail
+        visible: compactEdge
+        x: leftEdge ? 0 : panel.width - width
+        anchors.verticalCenter: parent.verticalCenter
+        width: panel.railWidth
+        height: 74
+        radius: 13
+        color: theme.light ? "#f6eee6" : "#171014"
+        border.width: 1
+        border.color: panel.busy ? theme.accent : panel.line
+
+        HoverHandler {
+            id: railHover
+            onHoveredChanged: if (hovered && !panel.suppressHover) panel.previewing = true
+        }
+        ToolButton {
+            anchors.fill: parent
+            Accessible.name: panel.pinned ? qsTr("Minimize Dewtype") : qsTr("Pin Dewtype open")
+            onClicked: {
+                if (panel.pinned) panel.minimizePanel()
+                else panel.pinned = true
+            }
+            contentItem: Item {
+                Image {
+                    anchors.centerIn: parent
+                    width: 21; height: 21
+                    source: "qrc:/dewtype.svg"
+                    Accessible.ignored: true
+                }
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 8
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 5; height: 5; radius: 3
+                    visible: panel.busy || backend.state === "ready" || backend.state === "error"
+                    color: panel.busy ? theme.accent : backend.state === "error" ? "#cb625a" : panel.subdued
+                }
+            }
+        }
+    }
+
+    function minimizePanel() {
+        hidePreview.stop()
+        suppressHover = railHover.hovered
+        previewing = false
+        pinned = false
+    }
+
+    Item {
+        visible: panel.expanded
+        width: 328
+        height: parent.height
+        x: compactEdge && leftEdge ? panel.railWidth : 0
 
     Rectangle {
         anchors.fill: parent
@@ -45,7 +122,8 @@ Window {
             ColumnLayout {
                 spacing: 0
                 Label { text: qsTr("Dewtype"); color: panel.ink; font.pixelSize: 21; font.weight: Font.DemiBold }
-                Label { text: ownServer.enabled ? qsTr("Own server enabled") : qsTr("Offline dictation"); color: panel.subdued; font.pixelSize: 12 }
+                Label { text: ownServer.enabled ? qsTr("Own server enabled")
+                      : backend.autoDetect ? qsTr("Offline · English / Persian") : qsTr("Offline dictation"); color: panel.subdued; font.pixelSize: 12 }
             }
             Item { Layout.fillWidth: true }
             ToolButton {
@@ -54,9 +132,12 @@ Window {
                 onClicked: { workspace.show(); workspace.requestActivate() }
             }
             ToolButton {
-                text: "×"
-                Accessible.name: qsTr("Close Dewtype")
-                onClicked: { backend.cancel(); panel.close() }
+                text: compactEdge ? "−" : "×"
+                Accessible.name: compactEdge ? qsTr("Minimize Dewtype") : qsTr("Close Dewtype")
+                onClicked: {
+                    if (compactEdge) panel.minimizePanel()
+                    else { backend.cancel(); panel.close() }
+                }
             }
         }
         Rectangle {
@@ -135,13 +216,16 @@ Window {
             ComboBox {
                 Layout.fillWidth: true
                 objectName: "panelLanguage"
-                model: languageOptions
+                model: [{code: "auto", label: qsTr("Auto-detect")}].concat(Array.from(languageOptions))
                 textRole: "label"
                 valueRole: "code"
-                currentIndex: backend.languageIndex
+                currentIndex: backend.autoDetect ? 0 : backend.languageIndex + 1
                 enabled: !panel.busy && !packs.running
                 Accessible.name: qsTr("Recognition language")
-                onActivated: backend.language = currentValue
+                onActivated: {
+                    backend.autoDetect = currentValue === "auto"
+                    if (!backend.autoDetect) backend.language = currentValue
+                }
             }
             Button {
                 text: qsTr("Copy text")
@@ -151,15 +235,17 @@ Window {
         }
         RowLayout {
             Layout.fillWidth: true
-            visible: globalShortcut.available
+            visible: globalShortcut.available || compositorShortcuts
             Label {
                 Layout.fillWidth: true
-                text: globalShortcut.status.length ? globalShortcut.status : qsTr("Set a system-wide hold shortcut.")
+                text: compositorShortcuts ? qsTr("Hold Right Alt to talk · Right Alt + Space to start / stop")
+                      : globalShortcut.status.length ? globalShortcut.status : qsTr("Set a system-wide hold shortcut.")
                 color: panel.subdued
                 wrapMode: Text.Wrap
                 font.pixelSize: 11
             }
             Button {
+                visible: !compositorShortcuts
                 text: globalShortcut.pending ? qsTr("Cancel") : globalShortcut.registered ? qsTr("Turn off") : qsTr("Shortcut")
                 enabled: !panel.busy
                 onClicked: globalShortcut.toggle()
@@ -175,5 +261,6 @@ Window {
             font.pixelSize: 13
             verticalAlignment: Text.AlignVCenter
         }
+    }
     }
 }

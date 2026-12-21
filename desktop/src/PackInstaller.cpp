@@ -42,7 +42,7 @@ PackInstaller::PackInstaller(QString directory, QObject *parent)
 
 void PackInstaller::setLanguage(const QString &language)
 {
-    if (running_ || !recognitionRoute(language) || language_ == language) return;
+    if (running_ || (language != "auto" && !recognitionRoute(language)) || language_ == language) return;
     language_ = language;
     problem_.clear();
     emit changed();
@@ -56,7 +56,8 @@ bool PackInstaller::present(const PackRecord &pack) const
 
 bool PackInstaller::installed() const
 {
-    return present(desktopPacks[0]) && present(languagePack(language_));
+    return present(desktopPacks[0]) && (language_ == "auto" ?
+        present(languagePack("en")) && present(languagePack("fa")) : present(languagePack(language_)));
 }
 
 qreal PackInstaller::progress() const
@@ -74,7 +75,10 @@ void PackInstaller::download()
     pending_.clear();
     completed_ = 0;
     total_ = 0;
-    for (const auto &record : {desktopPacks[0], languagePack(language_)}) {
+    QVector<PackRecord> required{desktopPacks[0]};
+    if (language_ == "auto") required << languagePack("en") << languagePack("fa");
+    else required.append(languagePack(language_));
+    for (const auto &record : required) {
         if (!present(record)) {
             pending_.push_back(record);
             total_ += record.zipped;

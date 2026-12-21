@@ -84,7 +84,7 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
     });
     connect(&server_, &OwnServer::result, this, [this](const QString &text) {
         if (state_ != "processing" || pendingLocal_.isEmpty()) return;
-        const auto guarded = policy_.clean(text, language_).trimmed();
+        const auto guarded = policy_.clean(text, resultLanguage_).trimmed();
         const auto fallback = std::exchange(pendingLocal_, {});
         if (guarded.isEmpty()) {
             ready(fallback, tr("Server unavailable · using offline transcript"));
@@ -100,7 +100,7 @@ PanelController::PanelController(QString modelDir, QString worker, const Transcr
     connect(&server_, &OwnServer::cleaned, this, [this](const QString &text) {
         if (state_ != "processing" || pendingRemote_.isEmpty()) return;
         const auto fallback = std::exchange(pendingRemote_, {});
-        const auto cleaned = policy_.clean(text, language_).trimmed();
+        const auto cleaned = policy_.clean(text, resultLanguage_).trimmed();
         ready(expandSnippets(cleaned.isEmpty() ? fallback : cleaned, policy_.snippets()),
               cleaned.isEmpty() ? tr("Cleanup unavailable · using original transcript") : tr("Ready to copy · own server cleanup"));
     });
@@ -142,12 +142,21 @@ void PanelController::setLanguage(const QString &language)
     emit changed();
 }
 
+void PanelController::setAutoDetect(bool enabled)
+{
+    if (autoDetect_ == enabled || state_ == "listening" || state_ == "processing") return;
+    autoDetect_ = enabled;
+    emit changed();
+}
+
 void PanelController::begin()
 {
     if (state_ == "listening" || state_ == "processing" || process_.state() != QProcess::NotRunning) return;
     const QDir models(modelDir_);
-    if (!QFileInfo(models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(language_)->packIndex].name))).isFile()
-        || !QFileInfo(models.filePath("silero_vad.onnx")).isFile()) {
+    if (!QFileInfo(models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(autoDetect_ ? "fa" : language_)->packIndex].name))).isFile()
+        || !QFileInfo(models.filePath("silero_vad.onnx")).isFile()
+        || (autoDetect_ && !QFileInfo(models.filePath(QString::fromLatin1(
+            desktopPacks[recognitionRoute("en")->packIndex].name))).isFile())) {
         setStatus("error", tr("This language pack is not installed."));
         return;
     }
@@ -251,8 +260,10 @@ void PanelController::finish()
     const QDir models(modelDir_);
     if (server_.enabled()) uploadAudio_ = audio_;
     process_.setProgram(worker_);
-    process_.setArguments({models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(language_)->packIndex].name)),
-                           models.filePath("silero_vad.onnx"), QString::fromLatin1(recognitionRoute(language_)->modelCode), "-"});
+    QStringList args{models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute(autoDetect_ ? "fa" : language_)->packIndex].name)),
+                           models.filePath("silero_vad.onnx"), autoDetect_ ? QStringLiteral("en,fa") : QString::fromLatin1(recognitionRoute(language_)->modelCode), "-"};
+    if (autoDetect_) args.append(models.filePath(QString::fromLatin1(desktopPacks[recognitionRoute("en")->packIndex].name)));
+    process_.setArguments(args);
     setStatus("processing", tr("Transcribing offline…"));
     processingLimit_.start(90000);
     process_.start();
@@ -288,21 +299,25 @@ void PanelController::collectResult()
         if (!result.isEmpty() && !word["join"].toBool()) result += ' ';
         result += word["text"].toString();
     }
-    result = policy_.dictation(result, language_).trimmed();
+    const auto modelLanguage = doc.object()["language"].toString();
+    resultLanguage_ = autoDetect_ && (modelLanguage == "en" || modelLanguage == "fa") ? modelLanguage : language_;
+    result = policy_.dictation(result, resultLanguage_).trimmed();
     if (result.isEmpty()) {
         uploadAudio_.clear();
         setStatus("idle", tr("No speech detected."));
         return;
     }
     const bool optedIn = !uploadAudio_.isEmpty() && server_.enabled();
-    if (optedIn && server_.transcribe(uploadAudio_, language_)) {
+    if (optedIn && server_.transcribe(uploadAudio_, resultLanguage_)) {
         uploadAudio_.clear();
         pendingLocal_ = result;
         setStatus("processing", tr("Sending this dictation to your server…"));
         return;
     }
     uploadAudio_.clear();
-    ready(result, optedIn ? tr("Using offline transcript") : tr("Ready to copy"));
+    const auto detected = resultLanguage_ == "fa" ? tr("Persian detected") : tr("English detected");
+    ready(result, optedIn ? tr("Using offline transcript")
+                          : autoDetect_ ? detected : tr("Ready to copy"));
 }
 
 void PanelController::ready(QString text, QString message)

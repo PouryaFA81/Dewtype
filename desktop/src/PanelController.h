@@ -19,6 +19,7 @@ class PanelController final : public QObject {
     Q_PROPERTY(QString transcript READ transcript NOTIFY changed)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
     Q_PROPERTY(int languageIndex READ languageIndex NOTIFY changed)
+    Q_PROPERTY(bool autoDetect READ autoDetect WRITE setAutoDetect NOTIFY changed)
     Q_PROPERTY(qreal level READ level NOTIFY changed)
 public:
     PanelController(QString modelDir, QString worker, const TranscriptPolicy &policy, OwnServer &server, QString fixture = {}, QByteArray qaDevice = {}, QObject *parent = nullptr);
@@ -29,6 +30,8 @@ public:
     QString language() const { return language_; }
     int languageIndex() const;
     qreal level() const { return level_; }
+    bool autoDetect() const { return autoDetect_; }
+    void setAutoDetect(bool enabled);
     void setLanguage(const QString &language);
     Q_INVOKABLE void begin();
     Q_INVOKABLE void finish();
@@ -48,7 +51,8 @@ private:
     OwnServer &server_;
     QString state_{"idle"}, message_, transcript_, language_{"en"};
     QByteArray audio_, qaDevice_, uploadAudio_;
-    QString pendingLocal_, pendingRemote_;
+    QString pendingLocal_, pendingRemote_, resultLanguage_{"en"};
+    bool autoDetect_{false};
     std::unique_ptr<QAudioSource> source_;
     QPointer<QIODevice> captured_;
     QProcess process_, clipboard_;
