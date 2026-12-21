@@ -139,7 +139,7 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     app.setApplicationName("dewtype");
     app.setApplicationDisplayName("Dewtype");
-    app.setApplicationVersion("0.0.0-dev");
+    app.setApplicationVersion(QStringLiteral(DEWTYPE_DESKTOP_VERSION));
     app.setDesktopFileName("dewtype");
     app.setWindowIcon(QIcon(":/dewtype.svg"));
     QQuickStyle::setStyle("Material");

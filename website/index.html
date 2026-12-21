@@ -440,7 +440,7 @@
     <div class="dl-card reveal">
       <svg class="dl-drop" viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><use href="#drop"/></svg>
       <h2 id="download-title">Get Dewtype</h2>
-      <p class="sub">Android has a signed release. Linux and Windows are desktop previews and don't have published downloads yet.</p>
+      <p class="sub">Android v0.6.1 is signed. Desktop v0.1.0 is a separate preview for Linux and Windows.</p>
       <div class="platforms">
         <article class="platform-card">
           <p class="badge ok">Available</p>
@@ -452,14 +452,16 @@
         <article class="platform-card">
           <p class="badge">Preview</p>
           <h3>Linux</h3>
-          <p>Tested on x86-64 Omarchy with Hyprland. Hold to talk from a small edge panel, then copy your dictation.</p>
-          <a class="platform-link" href="#desktop-preview">Linux setup notes</a>
+          <p>For 64-bit Arch and Omarchy. Hyprland supports optional shortcuts and focus-checked auto-paste.</p>
+          <a class="btn btn-primary" data-desktop-linux href="https://github.com/PouryaFA81/Dewtype/releases/download/desktop-v0.1.0/Dewtype-Desktop-0.1.0-linux-arch-x86_64.tar.gz" rel="noopener">Download Linux</a>
+          <a class="platform-link" href="https://github.com/PouryaFA81/Dewtype/releases/tag/desktop-v0.1.0" rel="noopener">Setup and checksums</a>
         </article>
         <article class="platform-card">
           <p class="badge">Preview</p>
           <h3>Windows</h3>
-          <p>Tested in an offline Windows 11 x64 VM. Enable Ctrl+Alt+Space for push-to-talk, or use the panel buttons.</p>
-          <a class="platform-link" href="#desktop-preview">Windows setup notes</a>
+          <p>Portable x64 preview tested on Windows 11. Enable Ctrl+Alt+Space for push-to-talk; paste is manual.</p>
+          <a class="btn btn-primary" data-desktop-windows href="https://github.com/PouryaFA81/Dewtype/releases/download/desktop-v0.1.0/Dewtype-Desktop-0.1.0-windows-x64.zip" rel="noopener">Download Windows</a>
+          <a class="platform-link" href="https://github.com/PouryaFA81/Dewtype/releases/tag/desktop-v0.1.0" rel="noopener">Setup and checksums</a>
         </article>
       </div>
     </div>
@@ -476,13 +478,14 @@
     <div class="two">
       <article class="card reveal">
         <h3>Dictate offline</h3>
-        <p class="muted">Download a language pack once and recognise speech on your computer. On desktop, copy the result and paste it where you want it. Own-server dictation and transcript cleanup are off by default.</p>
+        <p class="muted">Download a language pack once and recognise speech on your computer. Auto-detect switches between English and Persian per dictation. Hyprland can auto-paste into the original window; Windows uses copy and paste. Own-server dictation and transcript cleanup are off by default.</p>
       </article>
       <article class="card reveal d1">
         <h3>Work with recordings</h3>
         <p class="muted">Open audio or video, edit timestamped text, and export TXT, Markdown, or Word. FFmpeg is required for file imports. Linux edge-panel clipboard support uses wl-clipboard.</p>
       </article>
     </div>
+    <p class="desktop-footnote">Windows downloads are unsigned. The release notes explain runtime setup and verification.</p>
     <p class="desktop-footnote">The preview transcribes meeting and class recordings you import. It does not join live meetings, capture system audio, or translate subtitles.</p>
   </div>
 </section>
