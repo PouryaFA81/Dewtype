@@ -3,11 +3,11 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, c) { return (c || document).querySelector(s); };
 
-  /* Android version and exact signed APK move together. Desktop previews have no release link. */
+  /* Android version and exact signed APK move together. Desktop links are versioned separately in the static page. */
   fetch('version.json', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (v) {
-      if (!v || !/^\\d+\\.\\d+\\.\\d+$/.test(String(v.version))) return;
+      if (!v || !/^\d+\.\d+\.\d+$/.test(String(v.version))) return;
       var label = 'v' + String(v.version);
       if (v.tag !== label) return;
       var repo = 'https://github.com/PouryaFA81/Dewtype/releases/';

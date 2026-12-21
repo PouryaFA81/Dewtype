@@ -93,7 +93,13 @@ ApplicationWindow {
                         else backend.begin()
                     }
                 }
-                Button { text: qsTr("Copy text"); enabled: backend.transcript.length > 0; onClicked: backend.copy() }
+                ActionButton {
+                    text: qsTr("Copy text")
+                    glyph: "copy"
+                    highlighted: false
+                    enabled: backend.transcript.length > 0
+                    onClicked: backend.copy()
+                }
             }
             ScrollView {
                 Layout.fillWidth: true
@@ -640,13 +646,32 @@ ApplicationWindow {
             }
             ActionButton {
                 text: files.active ? qsTr("Cancel") : qsTr("Open file")
+                glyph: files.active ? "stop" : "folder"
                 highlighted: true
                 enabled: !picker.busy
                 onClicked: files.active ? files.cancel() : picker.openMedia()
             }
             ToolButton {
-                text: "⚙"
-                Accessible.name: qsTr("Dewtype settings")
+                text: qsTr("Dewtype settings")
+                objectName: "workspaceSettingsButton"
+                Accessible.name: text
+                hoverEnabled: true
+                ToolTip.visible: hovered && !preferences.visible
+                ToolTip.text: text
+                implicitWidth: 38
+                implicitHeight: 38
+                padding: 0
+                background: Rectangle {
+                    radius: 13
+                    color: theme.light ? "#e9ddd3" : "#202624"
+                    opacity: parent.hovered || parent.down || parent.visualFocus || preferences.visible ? 1 : 0.72
+                    border.width: parent.visualFocus ? 1 : 0
+                    border.color: theme.light ? "#1b7464" : "#8fe6d3"
+                }
+                contentItem: DewIcon {
+                    name: "sliders"
+                    ink: theme.light ? "#312925" : "#ebece8"
+                }
                 onClicked: preferences.open()
                 Menu {
                     id: preferences
@@ -762,8 +787,10 @@ ApplicationWindow {
                 onActivated: workspace.saveFormat = ["txt", "md", "docx"][currentIndex]
                 Accessible.name: qsTr("Export format")
             }
-            Button {
+            ActionButton {
                 text: qsTr("Export")
+                highlighted: false
+                glyph: "export"
                 enabled: !files.active && paragraphs.count > 0 && !picker.busy
                 onClicked: { workspace.pendingFormat = workspace.saveFormat; picker.saveTranscript(workspace.pendingFormat) }
             }

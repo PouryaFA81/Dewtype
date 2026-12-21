@@ -2,6 +2,7 @@
     <qresource prefix="/">
         <file>Main.qml</file>
         <file>EdgeMenu.qml</file>
+        <file>DewIcon.qml</file>
         <file>ActionButton.qml</file>
         <file>Workspace.qml</file>
         <file alias="dewtype.svg">../share/dewtype.svg</file>

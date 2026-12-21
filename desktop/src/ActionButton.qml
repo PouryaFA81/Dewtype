@@ -2,18 +2,42 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Layouts
 
 Button {
     id: action
     highlighted: true
-    contentItem: Text {
-        text: action.text
-        font: action.font
-        color: !action.enabled ? action.Material.hintTextColor
-              : action.highlighted ? theme.accentForeground : action.Material.foreground
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        Accessible.ignored: true
+    property string glyph: ""
+    readonly property color labelInk: !action.enabled ? action.Material.hintTextColor
+        : action.highlighted ? theme.accentForeground : action.Material.foreground
+
+    contentItem: Item {
+        implicitWidth: label.implicitWidth + (glyphIcon.visible ? glyphIcon.implicitWidth + row.spacing : 0)
+        implicitHeight: Math.max(label.implicitHeight, glyphIcon.visible ? glyphIcon.implicitHeight : 0)
+        RowLayout {
+            id: row
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width)
+            spacing: 6
+            DewIcon {
+                id: glyphIcon
+                name: action.glyph
+                ink: action.labelInk
+                visible: name !== ""
+                implicitWidth: 18
+                implicitHeight: 18
+            }
+            Text {
+                id: label
+                Layout.fillWidth: true
+                text: action.text
+                font: action.font
+                color: action.labelInk
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+                Accessible.ignored: true
+            }
+        }
     }
 }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Shapes
 
 Item {
     id: island
@@ -65,7 +64,7 @@ Item {
 
     component Action: AbstractButton {
         id: button
-        required property string outline
+        required property string glyph
         property bool active: false
         property bool soft: false
         width: 37
@@ -81,19 +80,10 @@ Item {
             Behavior on color { enabled: !stillMode; ColorAnimation { duration: 90 } }
         }
         contentItem: Item {
-            Shape {
+            DewIcon {
                 anchors.centerIn: parent
-                width: 24
-                height: 24
-                preferredRendererType: Shape.CurveRenderer
-                ShapePath {
-                    strokeWidth: 1.65
-                    strokeColor: !button.enabled ? island.muted : button.active ? island.mint : island.ink
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-                    PathSvg { path: button.outline }
-                }
+                name: button.glyph
+                ink: !button.enabled ? island.muted : button.active ? island.mint : island.ink
             }
         }
     }
@@ -115,9 +105,7 @@ Item {
             active: island.busy
             soft: true
             // The rounded-wave silhouette is the same motif as the app mark.
-            outline: island.listening ? "M9 8 H15 Q16 8 16 9 V15 Q16 16 15 16 H9 Q8 16 8 15 V9 Q8 8 9 8 Z"
-                : island.processing ? "M6 12 H6.1 M12 12 H12.1 M18 12 H18.1"
-                : "M5 11 V13 M8.5 8 V16 M12 5.5 V18.5 M15.5 8 V16 M19 11 V13"
+            glyph: island.listening ? "stop" : island.processing ? "waiting" : "wave"
             text: !packs.installed ? qsTr("Open settings to download a model")
                 : island.listening ? qsTr("Finish dictation") : qsTr("Hold to talk")
             enabled: !island.processing
@@ -136,14 +124,14 @@ Item {
         }
         Action {
             objectName: "islandPin"
-            outline: "M9 4 H15 M10 4 V9 L7 12 V14 H17 V12 L14 9 V4 M12 14 V20"
+            glyph: "pin"
             active: island.pinned
             text: island.pinned ? qsTr("Unpin Dewtype") : qsTr("Pin Dewtype open")
             onClicked: island.togglePin()
         }
         Action {
             objectName: "islandCopy"
-            outline: "M9 7 H17 Q19 7 19 9 V17 Q19 19 17 19 H9 Q7 19 7 17 V9 Q7 7 9 7 Z M5 15 V7 Q5 5 7 5 H15"
+            glyph: "copy"
             text: qsTr("Copy last transcript")
             enabled: backend.transcript.length > 0 && !island.busy
             onClicked: backend.copy()
@@ -151,7 +139,7 @@ Item {
         Action {
             objectName: "islandSettings"
             // A quiet three-track dial instead of a platform-dependent emoji cog.
-            outline: "M5 6 H10 M14 6 H19 M10 4 V8 M5 12 H14 M18 12 H19 M14 10 V14 M5 18 H8 M12 18 H19 M8 16 V20"
+            glyph: "sliders"
             text: qsTr("Dewtype settings and transcript")
             onClicked: island.settings()
         }
