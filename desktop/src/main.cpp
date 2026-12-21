@@ -27,6 +27,8 @@
 #include <QQuickWindow>
 #ifdef Q_OS_WIN
 #include <QCursor>
+#include <QClipboard>
+#include <QFile>
 #include <QScreen>
 #endif
 #include <QStandardPaths>
@@ -100,6 +102,9 @@ int main(int argc, char **argv)
     parser.addOption({"qa-server-expect", "QA only: expect own-server success instead of offline fallback.", "word"});
     parser.addOption({"qa-history-panel", "QA only: save the synthetic dictation in an isolated directory and capture the history dialog.", "png"});
     parser.addOption({"qa-snippet-panel", "QA only: expand a synthetic phrase and capture the settings dialog.", "png"});
+#ifdef Q_OS_WIN
+    parser.addOption({"qa-win-hotkey-copy", "QA only: wait for an OS-dispatched Windows chord, then copy the synthetic result."});
+#endif
     parser.addOption({"verify-fixture", "QA only: check the panel-to-engine workflow and save a window-only screenshot.", "png"});
 #endif
     parser.process(app);
@@ -115,12 +120,18 @@ int main(int argc, char **argv)
     QString fixture;
     QByteArray qaDevice;
     bool portalTest = false;
+    bool windowsHotkeyTest = false;
     bool downloadTest = false;
     [[maybe_unused]] bool copyTest = false;
     QString mediaTest, mediaOut;
     [[maybe_unused]] bool interruptTest = false, resumeTest = false;
 #ifdef DEWTYPE_FIXTURE_MODE
     fixture = parser.value("fixture");
+#ifdef Q_OS_WIN
+    windowsHotkeyTest = parser.isSet("qa-win-hotkey-copy");
+    if (windowsHotkeyTest && (fixture.isEmpty() || !parser.isSet("verify-fixture") ||
+        qEnvironmentVariable("DEWTYPE_QA_VM_ONLY") != "1")) return 2;
+#endif
     if (parser.isSet("qa-list-audio")) {
         for (const auto &device : QMediaDevices::audioInputs())
             if (device.id().startsWith("dewtype_qa_")) std::puts(device.id().constData());
@@ -182,7 +193,7 @@ int main(int argc, char **argv)
             ? QDir(path).filePath("transcript-draft.json") : QString();
     FileTranscription files(models, worker, policy, draft);
     FilePicker picker;
-    GlobalShortcut shortcut(!portalTest && (!fixture.isEmpty() || downloadTest));
+    GlobalShortcut shortcut(!portalTest && !windowsHotkeyTest && (!fixture.isEmpty() || downloadTest));
     QObject::connect(&shortcut, &GlobalShortcut::pressed, &backend, &PanelController::begin);
     QObject::connect(&shortcut, &GlobalShortcut::released, &backend, &PanelController::finish);
     QObject::connect(&shortcut, &GlobalShortcut::interrupted, &backend, &PanelController::cancel);
@@ -445,6 +456,26 @@ int main(int argc, char **argv)
                     });
                     return;
                 }
+#ifdef Q_OS_WIN
+                if (windowsHotkeyTest) {
+                    if (!startedCopy) {
+                        startedCopy = true;
+                        backend.copy();
+                        return;
+                    }
+                    const auto text = backend.transcript();
+                    const bool passed = text.contains("library", Qt::CaseInsensitive) &&
+                        text.contains("notebook", Qt::CaseInsensitive) &&
+                        QGuiApplication::clipboard()->text() == text;
+                    QTimer::singleShot(180, &app, [window, shot, passed, text] {
+                        const bool visual = window->grabWindow().save(shot);
+                        if (passed && QGuiApplication::clipboard()->text() == text)
+                            QGuiApplication::clipboard()->clear();
+                        QCoreApplication::exit(passed && visual ? 0 : 9);
+                    });
+                    return;
+                }
+#endif
                 if (copyTest && !startedCopy) {
                     startedCopy = true;
                     backend.copy();
@@ -477,6 +508,16 @@ int main(int argc, char **argv)
                 QTimer::singleShot(300, &app, [&] { backend.finish(); });
             });
             QObject::connect(&player, &QProcess::errorOccurred, &app, [](QProcess::ProcessError) { QCoreApplication::exit(6); });
+#ifdef Q_OS_WIN
+        } else if (windowsHotkeyTest) {
+            QTimer::singleShot(180, &app, [&shortcut, shot] {
+                shortcut.toggle();
+                if (!shortcut.registered()) { QCoreApplication::exit(9); return; }
+                QFile marker(shot + ".armed");
+                if (!marker.open(QIODevice::WriteOnly) || marker.write("registered\n") < 0)
+                    QCoreApplication::exit(9);
+            });
+#endif
         } else if (portalTest) {
             QTimer::singleShot(180, &app, [&shortcut] { shortcut.toggle(); });
         } else QTimer::singleShot(180, &app, [&backend] {
@@ -489,7 +530,7 @@ int main(int argc, char **argv)
             backend.finish();
             if (backend.state() != "processing") QCoreApplication::exit(2);
         });
-        QTimer::singleShot(12000, &app, [] { QCoreApplication::exit(5); });
+        QTimer::singleShot(windowsHotkeyTest ? 60000 : 12000, &app, [] { QCoreApplication::exit(5); });
     }
 #endif
     if (visualPreview) {

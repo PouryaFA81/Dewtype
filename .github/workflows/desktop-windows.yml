@@ -64,8 +64,10 @@ jobs:
             $dest = (New-Item "stage/$Name" -ItemType Directory -Force).FullName
             Copy-Item build-desktop/Release/dewtype.exe,build-desktop/Release/dewtype-recognize.exe $dest
             Copy-Item (Join-Path $crt '*.dll') $dest
-            $zlib = Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows/bin/zlib1.dll'
-            Copy-Item $zlib $dest
+            $zlib = Get-ChildItem (Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows/bin') -File |
+              Where-Object { $_.Name -in @('zlib1.dll','zlib.dll','libz.dll') }
+            if (!$zlib) { throw 'Missing zlib runtime DLL' }
+            $zlib | Copy-Item -Destination $dest
             & windeployqt --release --qmldir "$src" --dir "$dest" --no-compiler-runtime (Join-Path $dest 'dewtype.exe')
             if ($LASTEXITCODE -ne 0) { throw 'Qt deployment failed' }
             if (!(Test-Path (Join-Path $dest 'platforms/qwindows.dll'))) { throw 'Missing Windows QPA plugin' }

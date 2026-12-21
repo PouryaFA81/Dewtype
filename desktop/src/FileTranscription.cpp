@@ -76,7 +76,7 @@ void TranscriptParagraphs::reset()
 QString TranscriptParagraphs::stamp(qint64 ms)
 {
     const qint64 s = std::max<qint64>(0, ms / 1000);
-    return QString("%1:%2:%3").arg(s / 3600, 2, 10, '0').arg((s / 60) % 60, 2, 10, '0').arg(s % 60, 2, 10, '0');
+    return QString("%1:%2:%3").arg(s / 3600, 2, 10, QLatin1Char('0')).arg((s / 60) % 60, 2, 10, QLatin1Char('0')).arg(s % 60, 2, 10, QLatin1Char('0'));
 }
 
 FileTranscription::FileTranscription(QString models, QString worker, const TranscriptPolicy &policy, QString checkpoint, QObject *parent)
