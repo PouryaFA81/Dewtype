@@ -9,7 +9,7 @@ Window {
     property bool previewing: false
     property bool suppressHover: false
     property bool moving: false
-    readonly property bool expanded: !compactEdge || pinned || previewing || moving
+    readonly property bool expanded: !compactEdge || pinned || previewing || moving || edgeInput.dragging
     readonly property int railWidth: 17
     readonly property int railHeight: 66
     width: compactEdge ? 56 : 328
@@ -33,11 +33,15 @@ Window {
     Timer {
         id: hidePreview
         interval: 220
-        onTriggered: if (!edgeInput.hovered && !panel.moving) panel.previewing = false
+        onTriggered: if (!edgeInput.hovered && !panel.moving && !edgeInput.dragging) panel.previewing = false
     }
 
     Connections {
         target: edgeInput
+        function onDraggingChanged() {
+            if (edgeInput.dragging) hidePreview.stop()
+            else if (!edgeInput.hovered && !panel.moving) hidePreview.restart()
+        }
         function onHoveredChanged() {
             if (edgeInput.hovered) {
                 hidePreview.stop()

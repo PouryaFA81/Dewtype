@@ -33,6 +33,10 @@
 #include <QScreen>
 #include <QMouseEvent>
 #include <QQuickItem>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QElapsedTimer>
+#include <optional>
 #ifdef Q_OS_WIN
 #include <QCursor>
 #include <QClipboard>
@@ -51,10 +55,29 @@ class EdgeInput final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool hovered READ hovered NOTIFY hoveredChanged)
     Q_PROPERTY(bool leftEdge READ leftEdge NOTIFY leftEdgeChanged)
+    Q_PROPERTY(bool dragging READ dragging NOTIFY draggingChanged)
 public:
     EdgeInput(bool left, bool persistent, bool explicitSide)
         : left_(left), persistent_(persistent)
     {
+        cursorTimer_.setInterval(25);
+        connect(&cursorTimer_, &QTimer::timeout, this, &EdgeInput::requestCursor);
+        connect(&cursorSocket_, &QLocalSocket::connected, this, [this] {
+            cursorSocket_.write("j/cursorpos");
+            cursorSocket_.flush();
+        });
+        connect(&cursorSocket_, &QLocalSocket::readyRead, this, [this] {
+            cursorReply_ += cursorSocket_.readAll();
+            if (cursorReply_.size() > 4096) { cursorSocket_.abort(); return; }
+            const auto json = QJsonDocument::fromJson(cursorReply_);
+            const auto y = json.object().value("y");
+            if (!json.isObject() || !y.isDouble()) return;
+            cursorSocket_.abort();
+            if (!dragging_) return;
+            if (!originY_) originY_ = y.toDouble();
+            else applyDelta(y.toDouble() - *originY_);
+            if (ending_) completeDrag();
+        });
         if (!persistent_) return;
         QSettings settings;
         if (!explicitSide) left_ = EdgePlacement::loadSide(settings, left);
@@ -62,6 +85,10 @@ public:
     }
     bool leftEdge() const { return left_; }
     double verticalPosition() const { return vertical_; }
+    bool dragging() const { return dragging_; }
+#ifdef DEWTYPE_FIXTURE_MODE
+    void setTestCursorSocket(const QString &path) { testCursorSocket_ = path; }
+#endif
 
     bool hovered() const { return hovered_; }
     void attach(QQuickWindow *window)
@@ -72,18 +99,79 @@ public:
         watchScreen();
         showPanel(window->property("expanded").toBool());
     }
-    Q_INVOKABLE void moveVertical(double delta)
+    Q_INVOKABLE void beginDrag()
     {
-        if (!window_ || !window_->screen() || !std::isfinite(delta) || qAbs(delta) < 4) return;
-        const auto next = EdgePlacement::moved(vertical_, delta,
-            usableHeight(), window_->height());
-        if (qFuzzyCompare(vertical_ + 1, next + 1)) return;
-        vertical_ = next;
-        if (persistent_) {
-            QSettings settings;
-            EdgePlacement::saveVertical(settings, vertical_);
+        if (!window_ || !window_->screen()) return;
+        if (dragging_) cancelDrag();
+        startVertical_ = vertical_;
+        localDelta_ = 0;
+        previewMoved_ = false;
+        originY_.reset();
+        ending_ = false;
+        cursorPath_.clear();
+        const auto platform = QGuiApplication::platformName();
+#ifdef DEWTYPE_FIXTURE_MODE
+        if (!testCursorSocket_.isEmpty()) cursorPath_ = testCursorSocket_;
+#endif
+        if (cursorPath_.isEmpty() && platform.startsWith("wayland")) {
+            const QString signature = qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE");
+            if (!signature.isEmpty()) {
+                const auto path = QDir(qEnvironmentVariable("XDG_RUNTIME_DIR")).filePath(
+                    "hypr/" + signature + "/.socket.sock");
+                if (QFileInfo::exists(path)) cursorPath_ = path;
+            }
         }
+        // On Hyprland use global logical cursor coordinates. Layer-shell has
+        // no global window position in its protocol, so using the local mouse
+        // coordinates after moving the layer causes oscillation.
+        mode_ = !cursorPath_.isEmpty() ? DragMode::Hyprland
+            : platform == "windows" ? DragMode::Global
+            : platform.startsWith("wayland") ? DragMode::DropOnly : DragMode::Local;
+#ifdef Q_OS_WIN
+        if (mode_ == DragMode::Global) originY_ = QCursor::pos().y();
+#endif
+        dragging_ = true;
+        ++dragGeneration_;
+        emit draggingChanged();
+        if (mode_ == DragMode::Hyprland) {
+            requestCursor();
+            cursorTimer_.start();
+        }
+    }
+    Q_INVOKABLE void updateDrag(double localDelta)
+    {
+        if (!dragging_ || ending_ || !std::isfinite(localDelta)) return;
+        localDelta_ = localDelta;
+        if (mode_ == DragMode::Local) applyDelta(localDelta_);
+#ifdef Q_OS_WIN
+        if (mode_ == DragMode::Global && originY_) applyDelta(QCursor::pos().y() - *originY_);
+#endif
+    }
+    Q_INVOKABLE void finishDrag(double localDelta)
+    {
+        if (!dragging_) return;
+        updateDrag(localDelta);
+        if (mode_ == DragMode::Hyprland) {
+            // Take one final global sample on release, then persist exactly once.
+            ending_ = true;
+            cursorTimer_.stop();
+            cursorSocket_.abort();
+            requestCursor();
+            const auto generation = dragGeneration_;
+            QTimer::singleShot(150, this, [this, generation] {
+                if (dragging_ && ending_ && generation == dragGeneration_) completeDrag();
+            });
+        } else {
+            if (mode_ == DragMode::DropOnly) applyDelta(localDelta_);
+            completeDrag();
+        }
+    }
+    Q_INVOKABLE void cancelDrag()
+    {
+        if (!dragging_) return;
+        vertical_ = startVertical_;
         applyPosition();
+        endDrag();
     }
     Q_INVOKABLE void switchEdge()
     {
@@ -110,6 +198,7 @@ public:
 signals:
     void hoveredChanged();
     void leftEdgeChanged();
+    void draggingChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
@@ -133,6 +222,53 @@ protected:
     }
 
 private:
+    enum class DragMode { Local, Global, Hyprland, DropOnly };
+
+    void requestCursor()
+    {
+        if (!dragging_ || mode_ != DragMode::Hyprland) return;
+        if (cursorSocket_.state() != QLocalSocket::UnconnectedState) {
+            if (cursorRequestAge_.isValid() && cursorRequestAge_.elapsed() > 100) cursorSocket_.abort();
+            else return;
+        }
+        cursorReply_.clear();
+        cursorRequestAge_.restart();
+        cursorSocket_.connectToServer(cursorPath_);
+    }
+
+    void applyDelta(double delta)
+    {
+        if (!window_ || !window_->screen() || !std::isfinite(delta)) return;
+        const auto next = EdgePlacement::moved(startVertical_, delta,
+            usableHeight(), window_->height());
+        if (qFuzzyCompare(vertical_ + 1, next + 1)) return;
+        vertical_ = next;
+        previewMoved_ = true;
+        applyPosition();
+    }
+
+    void completeDrag()
+    {
+        // If the Hyprland socket is unavailable, the layer was not moved
+        // while dragging; the original stable-surface local delta is safe.
+        if (mode_ == DragMode::Hyprland && !previewMoved_) applyDelta(localDelta_);
+        if (persistent_ && !qFuzzyCompare(vertical_ + 1, startVertical_ + 1)) {
+            QSettings settings;
+            EdgePlacement::saveVertical(settings, vertical_);
+        }
+        endDrag();
+    }
+
+    void endDrag()
+    {
+        cursorTimer_.stop();
+        cursorSocket_.abort();
+        dragging_ = false;
+        ending_ = false;
+        originY_.reset();
+        emit draggingChanged();
+    }
+
     void watchScreen()
     {
         disconnect(geometryConnection_);
@@ -188,6 +324,19 @@ private:
     bool persistent_ = false;
     bool hovered_ = false;
     double vertical_ = 0.5;
+    double startVertical_ = 0.5, localDelta_ = 0.0;
+    bool dragging_ = false, ending_ = false, previewMoved_ = false;
+    quint64 dragGeneration_ = 0;
+    DragMode mode_ = DragMode::Local;
+    std::optional<double> originY_;
+    QTimer cursorTimer_;
+    QLocalSocket cursorSocket_;
+    QByteArray cursorReply_;
+    QElapsedTimer cursorRequestAge_;
+    QString cursorPath_;
+#ifdef DEWTYPE_FIXTURE_MODE
+    QString testCursorSocket_;
+#endif
     QMetaObject::Connection geometryConnection_;
 };
 
@@ -247,6 +396,7 @@ int main(int argc, char **argv)
     parser.addOption({"qa-live-paste", "QA only: paste synthetic audio only into a dedicated Dewtype QA field."});
     parser.addOption({"qa-edge-shot", "QA only: render the edge strip alone to PNG.", "png"});
     parser.addOption({"qa-edge-drag", "QA only: exercise the grip with synthetic pointer events and verify the edge state."});
+    parser.addOption({"qa-edge-cursor-feed", "QA only: use an isolated mock Hyprland cursor feed for live drag tests."});
     parser.addOption({"qa-auto", "QA only: auto-detect English/Persian."});
     parser.addOption({"fixture", "QA only: use a local raw PCM fixture instead of the microphone.", "file"});
     parser.addOption({"verify-copy", "QA only: copy synthetic transcription to an isolated compositor clipboard."});
@@ -301,6 +451,7 @@ int main(int argc, char **argv)
     syntheticPaste = parser.isSet("qa-live-paste");
     edgeShot = parser.value("qa-edge-shot");
     if (parser.isSet("qa-edge-drag") && edgeShot.isEmpty()) return 2;
+    if (parser.isSet("qa-edge-cursor-feed") && (!parser.isSet("qa-edge-drag") || app.platformName() != "offscreen")) return 2;
     if ((syntheticPaste || !edgeShot.isEmpty()) && fixture.isEmpty()) return 2;
 #ifdef Q_OS_WIN
     windowsHotkeyTest = parser.isSet("qa-win-hotkey-copy");
@@ -402,6 +553,32 @@ int main(int argc, char **argv)
                                                    "Transcript paragraphs are owned by the workspace");
     const bool visualPreview = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
     EdgeInput edgeInput(side == "left", settingsActive && !visualPreview, parser.isSet("edge"));
+#ifdef DEWTYPE_FIXTURE_MODE
+    QTemporaryDir qaCursorDir;
+    QLocalServer qaCursorServer;
+    double qaCursorY = 500;
+    int qaCursorRequests = 0;
+    if (parser.isSet("qa-edge-cursor-feed")) {
+        const auto path = qaCursorDir.filePath("cursor.sock");
+        if (!qaCursorDir.isValid() || !qaCursorServer.listen(path)) return 2;
+        edgeInput.setTestCursorSocket(path);
+        QObject::connect(&qaCursorServer, &QLocalServer::newConnection, &app, [&] {
+            while (auto *client = qaCursorServer.nextPendingConnection()) {
+                QObject::connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+                auto answer = [&, client] {
+                    if (client->readAll() != "j/cursorpos") { client->disconnectFromServer(); return; }
+                    ++qaCursorRequests;
+                    const auto reply = QJsonDocument(QJsonObject{{"x", 1500}, {"y", qaCursorY}}).toJson();
+                    client->write(reply);
+                    client->flush();
+                    client->disconnectFromServer();
+                };
+                QObject::connect(client, &QLocalSocket::readyRead, client, answer);
+                if (client->bytesAvailable()) answer();
+            }
+        });
+    }
+#endif
     DesktopUpdates desktopUpdates;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("backend", &backend);
@@ -813,6 +990,14 @@ int main(int argc, char **argv)
             if (parser.isSet("qa-edge-drag")) {
                 auto *grip = window->findChild<QQuickItem *>("islandMoveHandle");
                 if (!grip) { QCoreApplication::exit(2); return; }
+                for (int i = 0; i < 4; ++i) {
+                    const QStringList names{"islandTalk", "islandPin", "islandCopy", "islandSettings"};
+                    auto *button = window->findChild<QQuickItem *>(names.at(i));
+                    if (!button || qAbs(button->mapToScene(QPointF()).y() - (14 + 42 * i)) > 0.01) {
+                        std::fprintf(stderr, "Original icon alignment changed.\n");
+                        QCoreApplication::exit(6); return;
+                    }
+                }
                 const auto origin = grip->mapToScene(QPointF(grip->width() / 2, grip->height() / 2));
                 const auto destination = origin + QPointF(0, 120);
                 auto pointer = [window](QEvent::Type type, QPointF point, Qt::MouseButton button, Qt::MouseButtons buttons) {
@@ -821,28 +1006,49 @@ int main(int argc, char **argv)
                 };
                 const auto initial = edgeInput.verticalPosition();
                 const bool initialSide = edgeInput.leftEdge();
+                window->setProperty("previewing", true);
+                window->setProperty("pinned", false);
                 pointer(QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
-                pointer(QEvent::MouseMove, destination, Qt::NoButton, Qt::LeftButton);
-                if (!window->property("moving").toBool() || edgeInput.verticalPosition() != initial) {
+                window->setProperty("previewing", false);
+                if (!edgeInput.dragging() || !window->property("expanded").toBool()) {
                     QCoreApplication::exit(3); return;
                 }
-                pointer(QEvent::MouseButtonRelease, destination, Qt::LeftButton, Qt::NoButton);
-                if (window->property("moving").toBool() || edgeInput.verticalPosition() <= initial ||
-                    backend.state() != "idle") {
-                    std::fprintf(stderr, "Grip drag did not update the position (%f -> %f).\n",
-                        initial, edgeInput.verticalPosition());
-                    QCoreApplication::exit(4); return;
-                }
-                pointer(QEvent::MouseButtonPress, origin, Qt::RightButton, Qt::RightButton);
-                pointer(QEvent::MouseButtonRelease, origin, Qt::RightButton, Qt::NoButton);
-                if (edgeInput.leftEdge() == initialSide || backend.state() != "idle") {
-                    QCoreApplication::exit(5); return;
-                }
-                std::printf("Grip drag and side switch passed without starting dictation: %f -> %f.\n",
-                    initial, edgeInput.verticalPosition());
-                // Let the compositor commit the new anchor and margins before
-                // the test process exits, so geometry can be checked externally.
-                QTimer::singleShot(700, &app, [] { QCoreApplication::exit(0); });
+                QTimer::singleShot(100, &app, [&, window, origin, destination, pointer, initial, initialSide, edgeShot] {
+                    qaCursorY += 120;
+                    pointer(QEvent::MouseMove, destination, Qt::NoButton, Qt::LeftButton);
+                    QTimer::singleShot(100, &app, [&, window, origin, destination, pointer, initial, initialSide, edgeShot] {
+                        if (!edgeInput.dragging() || !window->property("expanded").toBool() ||
+                            edgeInput.verticalPosition() <= initial || backend.state() != "idle") {
+                            std::fprintf(stderr, "Island was not expanded and moving before release.\n");
+                            QCoreApplication::exit(4); return;
+                        }
+                        const auto dragShot = QFileInfo(edgeShot).dir().filePath("edge-during-drag.png");
+                        if (!window->grabWindow().save(dragShot)) { QCoreApplication::exit(8); return; }
+                        pointer(QEvent::MouseButtonRelease, destination, Qt::LeftButton, Qt::NoButton);
+                        QTimer::singleShot(200, &app, [&, window, origin, pointer, initial, initialSide] {
+                            if (edgeInput.dragging() || window->property("moving").toBool() ||
+                                edgeInput.verticalPosition() <= initial || backend.state() != "idle") {
+                                QCoreApplication::exit(4); return;
+                            }
+                            window->setProperty("pinned", true);
+                            pointer(QEvent::MouseButtonPress, origin, Qt::RightButton, Qt::RightButton);
+                            pointer(QEvent::MouseButtonRelease, origin, Qt::RightButton, Qt::NoButton);
+                            if (edgeInput.leftEdge() == initialSide || backend.state() != "idle") {
+                                QCoreApplication::exit(5); return;
+                            }
+                            const int requests = qaCursorRequests;
+                            QTimer::singleShot(120, &app, [&, initial, requests] {
+                                if (parser.isSet("qa-edge-cursor-feed") &&
+                                    (requests < 2 || qaCursorRequests != requests)) {
+                                    QCoreApplication::exit(7); return;
+                                }
+                                std::printf("Centered icon positions, expanded live drag, side switch and stopped cursor feed passed: %f -> %f.\n",
+                                    initial, edgeInput.verticalPosition());
+                                QCoreApplication::exit(0);
+                            });
+                        });
+                    });
+                });
                 return;
             }
 #endif

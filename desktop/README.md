@@ -67,4 +67,4 @@ In **Transcripts → Settings → Check for updates**, Dewtype requests the publ
 
 ### Position the edge island
 
-Hover over the Dewtype edge tab to reveal the grip (three dots) above the dictation control. Drag the grip up or down and release to place it. Right-click the grip to move it to the opposite edge. The island remembers its side and relative height across restarts and scales its position to the current display. This does not change the dictation shortcut or the phone-mirroring overlay. Use `--edge left` or `--edge right` for a one-session starting-side override.
+Hover over the Dewtype edge tab to reveal the grip (three dots) above the dictation control. On Hyprland and Windows, the expanded island follows the grip while you drag. Release to save its position. Other Wayland compositors may place the island on release only. Right-click the grip to move it to the opposite edge. The island remembers its side and relative height across restarts and scales its position to the current display. This does not change the dictation shortcut or the phone-mirroring overlay. Use `--edge left` or `--edge right` for a one-session starting-side override.
