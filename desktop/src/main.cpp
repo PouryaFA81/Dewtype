@@ -13,6 +13,7 @@
 #include "GlobalShortcut.h"
 #include "FileTranscription.h"
 #include "FilePicker.h"
+#include "EdgePlacement.h"
 #include <QCommandLineParser>
 #include <QAudioDevice>
 #include <QMediaDevices>
@@ -28,11 +29,14 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QRegion>
+#include <QPointer>
+#include <QScreen>
+#include <QMouseEvent>
+#include <QQuickItem>
 #ifdef Q_OS_WIN
 #include <QCursor>
 #include <QClipboard>
 #include <QFile>
-#include <QScreen>
 #endif
 #include <QStandardPaths>
 #include <QSettings>
@@ -46,14 +50,52 @@
 class EdgeInput final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool hovered READ hovered NOTIFY hoveredChanged)
+    Q_PROPERTY(bool leftEdge READ leftEdge NOTIFY leftEdgeChanged)
 public:
+    EdgeInput(bool left, bool persistent, bool explicitSide)
+        : left_(left), persistent_(persistent)
+    {
+        if (!persistent_) return;
+        QSettings settings;
+        if (!explicitSide) left_ = EdgePlacement::loadSide(settings, left);
+        vertical_ = EdgePlacement::loadVertical(settings);
+    }
+    bool leftEdge() const { return left_; }
+    double verticalPosition() const { return vertical_; }
+
     bool hovered() const { return hovered_; }
-    void attach(QQuickWindow *window, bool left)
+    void attach(QQuickWindow *window)
     {
         window_ = window;
-        left_ = left;
         window_->installEventFilter(this);
+        connect(window_.data(), &QWindow::screenChanged, this, [this] { watchScreen(); });
+        watchScreen();
         showPanel(window->property("expanded").toBool());
+    }
+    Q_INVOKABLE void moveVertical(double delta)
+    {
+        if (!window_ || !window_->screen() || !std::isfinite(delta) || qAbs(delta) < 4) return;
+        const auto next = EdgePlacement::moved(vertical_, delta,
+            usableHeight(), window_->height());
+        if (qFuzzyCompare(vertical_ + 1, next + 1)) return;
+        vertical_ = next;
+        if (persistent_) {
+            QSettings settings;
+            EdgePlacement::saveVertical(settings, vertical_);
+        }
+        applyPosition();
+    }
+    Q_INVOKABLE void switchEdge()
+    {
+        if (!window_) return;
+        left_ = !left_;
+        if (persistent_) {
+            QSettings settings;
+            EdgePlacement::saveSide(settings, left_);
+        }
+        emit leftEdgeChanged();
+        showPanel(window_->property("expanded").toBool());
+        applyPosition();
     }
     Q_INVOKABLE void showPanel(bool expanded)
     {
@@ -67,6 +109,7 @@ public:
     }
 signals:
     void hoveredChanged();
+    void leftEdgeChanged();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
@@ -90,6 +133,49 @@ protected:
     }
 
 private:
+    void watchScreen()
+    {
+        disconnect(geometryConnection_);
+        if (window_ && window_->screen()) {
+            geometryConnection_ = connect(window_->screen(), &QScreen::availableGeometryChanged,
+                this, [this] { applyPosition(); });
+        }
+        applyPosition();
+    }
+
+    int usableHeight() const
+    {
+        const auto *screen = window_->screen();
+        const int height = screen->availableGeometry().height();
+        // On Wayland a compositor may report the full output as the available
+        // geometry but still position a zero-exclusive-zone surface below its
+        // top bar. Keep a small lower safety gap in that case.
+        const bool noWorkArea = QGuiApplication::platformName().startsWith("wayland") &&
+            screen->availableGeometry() == screen->geometry();
+        return qMax(window_->height(), height - (noWorkArea ? 40 : 0));
+    }
+
+    void applyPosition()
+    {
+        if (!window_ || !window_->screen()) return;
+        [[maybe_unused]] const int top = EdgePlacement::topMargin(vertical_, usableHeight(), window_->height());
+#ifdef DEWTYPE_LAYER_SHELL
+        if (QGuiApplication::platformName().startsWith("wayland")) {
+            auto *surface = LayerShellQt::Window::get(window_);
+            surface->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorTop) |
+                (left_ ? LayerShellQt::Window::AnchorLeft : LayerShellQt::Window::AnchorRight));
+            surface->setMargins(QMargins(0, top, 0, 0));
+        }
+#endif
+#ifdef Q_OS_WIN
+        if (QGuiApplication::platformName() == "windows") {
+            const QRect bounds = window_->screen()->availableGeometry();
+            window_->setPosition(left_ ? bounds.left() : bounds.right() + 1 - window_->width(),
+                bounds.top() + top);
+        }
+#endif
+    }
+
     void setHovered(bool hovered)
     {
         if (hovered == hovered_) return;
@@ -97,9 +183,12 @@ private:
         emit hoveredChanged();
     }
 
-    QQuickWindow *window_ = nullptr;
+    QPointer<QQuickWindow> window_;
     bool left_ = false;
+    bool persistent_ = false;
     bool hovered_ = false;
+    double vertical_ = 0.5;
+    QMetaObject::Connection geometryConnection_;
 };
 
 namespace {
@@ -157,6 +246,7 @@ int main(int argc, char **argv)
 #ifdef DEWTYPE_FIXTURE_MODE
     parser.addOption({"qa-live-paste", "QA only: paste synthetic audio only into a dedicated Dewtype QA field."});
     parser.addOption({"qa-edge-shot", "QA only: render the edge strip alone to PNG.", "png"});
+    parser.addOption({"qa-edge-drag", "QA only: exercise the grip with synthetic pointer events and verify the edge state."});
     parser.addOption({"qa-auto", "QA only: auto-detect English/Persian."});
     parser.addOption({"fixture", "QA only: use a local raw PCM fixture instead of the microphone.", "file"});
     parser.addOption({"verify-copy", "QA only: copy synthetic transcription to an isolated compositor clipboard."});
@@ -210,6 +300,7 @@ int main(int argc, char **argv)
     fixture = parser.value("fixture");
     syntheticPaste = parser.isSet("qa-live-paste");
     edgeShot = parser.value("qa-edge-shot");
+    if (parser.isSet("qa-edge-drag") && edgeShot.isEmpty()) return 2;
     if ((syntheticPaste || !edgeShot.isEmpty()) && fixture.isEmpty()) return 2;
 #ifdef Q_OS_WIN
     windowsHotkeyTest = parser.isSet("qa-win-hotkey-copy");
@@ -309,7 +400,8 @@ int main(int argc, char **argv)
 
     qmlRegisterUncreatableType<TranscriptParagraphs>("Dewtype", 1, 0, "TranscriptParagraphs",
                                                    "Transcript paragraphs are owned by the workspace");
-    EdgeInput edgeInput;
+    const bool visualPreview = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
+    EdgeInput edgeInput(side == "left", settingsActive && !visualPreview, parser.isSet("edge"));
     DesktopUpdates desktopUpdates;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("backend", &backend);
@@ -324,11 +416,9 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("globalShortcut", &shortcut);
     engine.rootContext()->setContextProperty("compositorShortcuts", compositorCommands);
-    engine.rootContext()->setContextProperty("leftEdge", side == "left");
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("stillMode", parser.isSet("still"));
     engine.rootContext()->setContextProperty("solidMode", parser.isSet("solid"));
-    const bool visualPreview = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
 #ifdef Q_OS_WIN
     const bool platformEdge = app.platformName() == "windows";
 #elif defined(DEWTYPE_LAYER_SHELL)
@@ -364,7 +454,7 @@ int main(int argc, char **argv)
         auto *surface = LayerShellQt::Window::get(window);
         surface->setScope(QStringLiteral("dewtype-edge"));
         surface->setLayer(LayerShellQt::Window::LayerTop);
-        surface->setAnchors(side == "left" ? LayerShellQt::Window::AnchorLeft : LayerShellQt::Window::AnchorRight);
+        surface->setAnchors(edgeInput.leftEdge() ? LayerShellQt::Window::AnchorLeft : LayerShellQt::Window::AnchorRight);
         surface->setMargins(compactEdge ? QMargins() : QMargins(16, 0, 16, 0));
         surface->setExclusiveZone(0);
         surface->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
@@ -452,17 +542,18 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
     if (!visualPreview && !parser.isSet("windowed")) {
         window->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus);
-        const auto *screen = QGuiApplication::screenAt(QCursor::pos());
+        auto *screen = QGuiApplication::screenAt(QCursor::pos());
         if (!screen) screen = QGuiApplication::primaryScreen();
         if (screen) {
+            window->setScreen(screen);
             const QRect bounds = screen->availableGeometry();
             const int inset = compactEdge ? 0 : 16;
-            window->setPosition(side == "left" ? bounds.left() + inset : bounds.right() + 1 - window->width() - inset,
+            window->setPosition(edgeInput.leftEdge() ? bounds.left() + inset : bounds.right() + 1 - window->width() - inset,
                 qMax(bounds.top(), bounds.center().y() - window->height() / 2));
         }
     }
 #endif
-    if (compactEdge) edgeInput.attach(window, side == "left");
+    if (compactEdge || !edgeShot.isEmpty()) edgeInput.attach(window);
     if (!downloadTest && mediaTest.isEmpty()) window->show();
 #ifdef DEWTYPE_FIXTURE_MODE
     if (!mediaTest.isEmpty()) {
@@ -716,8 +807,46 @@ int main(int argc, char **argv)
 #endif
     if (!edgeShot.isEmpty()) {
         window->setProperty("pinned", true);
-        QTimer::singleShot(300, &app, [window, edgeShot] {
-            QCoreApplication::exit(window->grabWindow().save(edgeShot) ? 0 : 1);
+        QTimer::singleShot(600, &app, [&, window, edgeShot] {
+            if (!window->grabWindow().save(edgeShot)) { QCoreApplication::exit(1); return; }
+#ifdef DEWTYPE_FIXTURE_MODE
+            if (parser.isSet("qa-edge-drag")) {
+                auto *grip = window->findChild<QQuickItem *>("islandMoveHandle");
+                if (!grip) { QCoreApplication::exit(2); return; }
+                const auto origin = grip->mapToScene(QPointF(grip->width() / 2, grip->height() / 2));
+                const auto destination = origin + QPointF(0, 120);
+                auto pointer = [window](QEvent::Type type, QPointF point, Qt::MouseButton button, Qt::MouseButtons buttons) {
+                    QMouseEvent event(type, point, window->mapToGlobal(point.toPoint()), button, buttons, Qt::NoModifier);
+                    QCoreApplication::sendEvent(window, &event);
+                };
+                const auto initial = edgeInput.verticalPosition();
+                const bool initialSide = edgeInput.leftEdge();
+                pointer(QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton);
+                pointer(QEvent::MouseMove, destination, Qt::NoButton, Qt::LeftButton);
+                if (!window->property("moving").toBool() || edgeInput.verticalPosition() != initial) {
+                    QCoreApplication::exit(3); return;
+                }
+                pointer(QEvent::MouseButtonRelease, destination, Qt::LeftButton, Qt::NoButton);
+                if (window->property("moving").toBool() || edgeInput.verticalPosition() <= initial ||
+                    backend.state() != "idle") {
+                    std::fprintf(stderr, "Grip drag did not update the position (%f -> %f).\n",
+                        initial, edgeInput.verticalPosition());
+                    QCoreApplication::exit(4); return;
+                }
+                pointer(QEvent::MouseButtonPress, origin, Qt::RightButton, Qt::RightButton);
+                pointer(QEvent::MouseButtonRelease, origin, Qt::RightButton, Qt::NoButton);
+                if (edgeInput.leftEdge() == initialSide || backend.state() != "idle") {
+                    QCoreApplication::exit(5); return;
+                }
+                std::printf("Grip drag and side switch passed without starting dictation: %f -> %f.\n",
+                    initial, edgeInput.verticalPosition());
+                // Let the compositor commit the new anchor and margins before
+                // the test process exits, so geometry can be checked externally.
+                QTimer::singleShot(700, &app, [] { QCoreApplication::exit(0); });
+                return;
+            }
+#endif
+            QCoreApplication::exit(0);
         });
     }
     if (visualPreview) {

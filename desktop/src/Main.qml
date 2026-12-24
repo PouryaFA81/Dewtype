@@ -8,7 +8,8 @@ Window {
     property bool pinned: !compactEdge
     property bool previewing: false
     property bool suppressHover: false
-    readonly property bool expanded: !compactEdge || pinned || previewing
+    property bool moving: false
+    readonly property bool expanded: !compactEdge || pinned || previewing || moving
     readonly property int railWidth: 17
     readonly property int railHeight: 66
     width: compactEdge ? 56 : 328
@@ -32,7 +33,7 @@ Window {
     Timer {
         id: hidePreview
         interval: 220
-        onTriggered: if (!edgeInput.hovered) panel.previewing = false
+        onTriggered: if (!edgeInput.hovered && !panel.moving) panel.previewing = false
     }
 
     Connections {
@@ -56,6 +57,11 @@ Window {
         listening: panel.listening
         processing: panel.processing
         onTogglePin: panel.pinned ? panel.minimizePanel() : panel.pinned = true
+        onMovingChanged: function(active) {
+            panel.moving = active
+            if (active) hidePreview.stop()
+            else if (!edgeInput.hovered) hidePreview.restart()
+        }
         onSettings: { workspace.show(); workspace.requestActivate(); workspace.openDictationSettings() }
     }
 
@@ -72,7 +78,7 @@ Window {
         visible: !compactEdge
         width: 328
         height: parent.height
-        x: compactEdge && leftEdge ? panel.railWidth : 0
+        x: compactEdge && edgeInput.leftEdge ? panel.railWidth : 0
 
     Rectangle {
         anchors.fill: parent

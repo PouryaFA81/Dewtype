@@ -64,3 +64,7 @@ Own-server QA is localhost-only and uses a synthetic clip with `desktop/qa/mock-
 ## Desktop updates
 
 In **Transcripts → Settings → Check for updates**, Dewtype requests the public desktop version from its GitHub Pages site. It does not check in the background, send recordings or app settings, download binaries, or install updates. If a newer desktop version exists, open its release page to choose your platform. Android releases use a separate version.
+
+### Position the edge island
+
+Hover over the Dewtype edge tab to reveal the grip (three dots) above the dictation control. Drag the grip up or down and release to place it. Right-click the grip to move it to the opposite edge. The island remembers its side and relative height across restarts and scales its position to the current display. This does not change the dictation shortcut or the phone-mirroring overlay. Use `--edge left` or `--edge right` for a one-session starting-side override.

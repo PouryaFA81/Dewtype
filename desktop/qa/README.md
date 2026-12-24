@@ -22,3 +22,7 @@ Run on x86-64 Linux with a C++20 compiler, Rust, Qt 6 Core development files, Py
    ```
 
 The smoke test checks expected anchor words rather than clinical or benchmark accuracy, UTF-8, monotonic timestamps, silence, corrupt pack, unknown language, and malformed samples. It uses Android's English-only default pack for English and the en-fa pack for Persian.
+
+## Edge island movement
+
+Run the CTest `edge-placement` for logical-coordinate clamping and isolated settings persistence. Build with `-DDEWTYPE_FIXTURE_MODE=ON` to exercise the real QML grip without dictating: use a temporary empty/silent PCM fixture and isolated XDG config/data paths, and run `dewtype --fixture silent.s16le --qa-edge-shot edge.png --qa-edge-drag --still`. It checks synthetic drag/drop and right-click switching, with the backend still idle. Offscreen checks the interaction only; run under Wayland and inspect the fixture process's layer-shell geometry for actual movement. The release build does not include these fixture options.
