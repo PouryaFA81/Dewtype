@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(dewtype_desktop VERSION 0.1.0 LANGUAGES CXX)
+project(dewtype_desktop VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -117,3 +117,5 @@ install(FILES share/dewtype.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hico
 install(FILES ../LICENSE ../NOTICE README.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 
 install(FILES LINUX_TEST_BUILD.md theme-template.LICENSE DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+
+install(FILES integrations/hyprland.lua DESTINATION "${CMAKE_INSTALL_DOCDIR}/integrations")

@@ -1,6 +1,6 @@
 # Dewtype Desktop
 
-Desktop has an independent preview version and is not yet a replacement for Android’s full feature set. Get the [desktop 0.1.0 preview](https://github.com/PouryaFA81/Dewtype/releases/tag/desktop-v0.1.0). See the [desktop roadmap](../docs/DESKTOP_ROADMAP.md).
+Desktop has an independent preview version and is not yet a replacement for Android’s full feature set. Get the [desktop 0.2.0 preview](https://github.com/PouryaFA81/Dewtype/releases/tag/desktop-v0.2.0). See the [desktop roadmap](../docs/DESKTOP_ROADMAP.md).
 
 ## Build and try
 

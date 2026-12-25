@@ -167,7 +167,7 @@ F-Droid metadata lives in `fastlane/`; a store listing is not submitted yet. See
 
 The desktop version lives in [desktop/](desktop/) and uses the same TinyASR model catalog as Android. It has push-to-talk and explicit clipboard copy, plus local audio/video transcription, editable timestamped text and TXT, Markdown or DOCX exports. The preview was verified on x86-64 Omarchy/Hyprland and an offline Windows 11 x64 VM using synthetic audio. Windows uses an opt-in Ctrl+Alt+Space shortcut. FFmpeg is required for media files.
 
-Desktop packages are not published here yet. See the [desktop build instructions](desktop/README.md), [Windows test-build notes](desktop/WINDOWS_TEST_BUILD.md), and [platform parity checklist](docs/DESKTOP_PARITY.md). The signed Android APK is a separate download.
+Download [Desktop 0.2.0 Preview for Linux or Windows](https://github.com/PouryaFA81/Dewtype/releases/tag/desktop-v0.2.0). It adds a movable edge widget, a compact/full workspace, and separate File transcription and Dictation pages. See the [desktop build instructions](desktop/README.md), [Windows test-build notes](desktop/WINDOWS_TEST_BUILD.md), and [platform parity checklist](docs/DESKTOP_PARITY.md). The signed Android APK is a separate download.
 
 ## Build from source
 

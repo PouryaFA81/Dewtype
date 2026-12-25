@@ -1,7 +1,7 @@
 name: Dewtype Desktop - Windows build
 on:
   push:
-    branches: [work/dewtype-desktop]
+    branches: [work/dewtype-desktop, "work/desktop-v*"]
   workflow_dispatch:
 
 permissions:
@@ -86,18 +86,40 @@ jobs:
             $sha = (Get-FileHash "$Name.zip" -Algorithm SHA256).Hash
             "$sha  $Name.zip" | Set-Content -Encoding ascii "$Name.zip.sha256"
           }
-          Stage-Build 'Dewtype-Desktop-0.1.0-windows-x64'
+          $versionLine = Get-Content desktop/CMakeLists.txt | Select-String '^project\(dewtype_desktop VERSION ([0-9]+\.[0-9]+\.[0-9]+) LANGUAGES CXX\)$'
+          if (!$versionLine) { throw 'Missing desktop version' }
+          $version = $versionLine.Matches[0].Groups[1].Value
+          Stage-Build "Dewtype-Desktop-$version-windows-x64"
           cmake -S desktop -B build-desktop -DDEWTYPE_FIXTURE_MODE=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build build-desktop --config Release --parallel 3 --target dewtype
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Stage-Build 'Dewtype-windows-x64-fixture-QA'
+      - name: Exercise the workspace and edge with isolated silent fixtures
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $qa = (New-Item -Path (Join-Path $env:RUNNER_TEMP 'dewtype-workspace-smoke') -ItemType Directory -Force).FullName
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QT_QUICK_BACKEND = 'software'
+          $env:APPDATA = (New-Item (Join-Path $qa 'config') -ItemType Directory).FullName
+          $env:LOCALAPPDATA = (New-Item (Join-Path $qa 'data') -ItemType Directory).FullName
+          $silent = Join-Path $qa 'silent.s16le'
+          [IO.File]::WriteAllBytes($silent, [byte[]]@(0, 0))
+          $exe = (Resolve-Path stage/Dewtype-windows-x64-fixture-QA/dewtype.exe).Path
+          & $exe --fixture $silent --qa-workspace-shot $qa --windowed --still
+          if ($LASTEXITCODE -ne 0) { throw "Workspace smoke failed: $LASTEXITCODE" }
+          & $exe --fixture $silent --qa-edge-shot (Join-Path $qa 'edge.png') --qa-edge-drag --qa-edge-cursor-feed --still
+          if ($LASTEXITCODE -ne 0) { throw "Edge smoke failed: $LASTEXITCODE" }
+          foreach ($name in @('workspace-files.png','workspace-dictation.png','workspace-normal.png','edge.png','edge-during-drag.png')) {
+            if (!(Test-Path (Join-Path $qa $name))) { throw "Missing QA rendering: $name" }
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Dewtype-windows-x64-build-only
           path: |
-            Dewtype-Desktop-0.1.0-windows-x64.zip
-            Dewtype-Desktop-0.1.0-windows-x64.zip.sha256
+            Dewtype-Desktop-*-windows-x64.zip
+            Dewtype-Desktop-*-windows-x64.zip.sha256
             Dewtype-windows-x64-fixture-QA.zip
             Dewtype-windows-x64-fixture-QA.zip.sha256
           if-no-files-found: error
