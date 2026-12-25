@@ -101,6 +101,51 @@ Item {
             NumberAnimation { duration: island.expanded ? 150 : 65; easing.type: Easing.OutCubic }
         }
 
+        Rectangle {
+            width: 37
+            height: 37
+            radius: 13
+            color: moveHandle.pressed || moveHandle.containsMouse ? island.plate : "transparent"
+            Accessible.name: qsTr("Move Dewtype: drag vertically or across to the opposite edge; right-click to change side")
+            Accessible.role: Accessible.Button
+            DewIcon {
+                anchors.centerIn: parent
+                name: "move"
+                ink: moveHandle.pressed ? island.mint : island.ink
+            }
+            MouseArea {
+                id: moveHandle
+                objectName: "islandMoveHandle"
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                preventStealing: true
+                cursorShape: Qt.SizeAllCursor
+                property real startY: 0
+                property bool leftDrag: false
+                onPressed: mouse => {
+                    leftDrag = mouse.button === Qt.LeftButton
+                    startY = mouse.y
+                    island.movingChanged(true)
+                    if (leftDrag) edgeInput.beginDrag()
+                }
+                onPositionChanged: mouse => {
+                    if (pressed && leftDrag) edgeInput.updateDrag(mouse.y - startY)
+                }
+                onReleased: mouse => {
+                    if (leftDrag) edgeInput.finishDrag(mouse.y - startY)
+                    else if (mouse.button === Qt.RightButton) edgeInput.switchEdge()
+                    leftDrag = false
+                    island.movingChanged(false)
+                }
+                onCanceled: {
+                    if (leftDrag) edgeInput.cancelDrag()
+                    leftDrag = false
+                    island.movingChanged(false)
+                }
+            }
+        }
+
         Action {
             objectName: "islandTalk"
             active: island.busy
@@ -143,64 +188,6 @@ Item {
             glyph: "sliders"
             text: qsTr("Dewtype settings and transcript")
             onClicked: island.settings()
-        }
-    }
-
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 2
-        width: 30
-        height: 12
-        radius: 6
-        visible: island.expanded
-        enabled: island.expanded
-        color: moveHandle.pressed || moveHandle.containsMouse ? island.plate : "transparent"
-        Accessible.name: qsTr("Move Dewtype: drag up or down; right-click to change side")
-        Accessible.role: Accessible.Button
-        Row {
-            anchors.centerIn: parent
-            spacing: 3
-            Repeater {
-                model: 3
-                Rectangle {
-                    width: 3
-                    height: 3
-                    radius: 1.5
-                    color: moveHandle.pressed ? island.mint : island.muted
-                }
-            }
-        }
-        MouseArea {
-            id: moveHandle
-            objectName: "islandMoveHandle"
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            preventStealing: true
-            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-            property real startY: 0
-            property bool leftDrag: false
-            onPressed: mouse => {
-                leftDrag = mouse.button === Qt.LeftButton
-                startY = mouse.y
-                island.movingChanged(true)
-                if (leftDrag) edgeInput.beginDrag()
-            }
-            onPositionChanged: mouse => {
-                if (pressed && leftDrag) edgeInput.updateDrag(mouse.y - startY)
-            }
-            onReleased: mouse => {
-                if (leftDrag) edgeInput.finishDrag(mouse.y - startY)
-                else if (mouse.button === Qt.RightButton) edgeInput.switchEdge()
-                leftDrag = false
-                island.movingChanged(false)
-            }
-            onCanceled: {
-                if (leftDrag) edgeInput.cancelDrag()
-                leftDrag = false
-                island.movingChanged(false)
-            }
         }
     }
 

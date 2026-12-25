@@ -13,7 +13,7 @@ Window {
     readonly property int railWidth: 17
     readonly property int railHeight: 66
     width: compactEdge ? 56 : 328
-    height: compactEdge ? 191 : globalShortcut.available || compositorShortcuts ? 370 : 330
+    height: compactEdge ? 229 : globalShortcut.available || compositorShortcuts ? 370 : 330
     onExpandedChanged: edgeInput.showPanel(expanded)
     visible: false
     title: qsTr("Dewtype")
@@ -22,6 +22,8 @@ Window {
     Material.accent: theme.accent
 
     Workspace { id: workspace; objectName: "transcriptWorkspace" }
+
+    function openWorkspace() { workspace.openWorkspace() }
 
     readonly property bool listening: backend.state === "listening"
     readonly property bool processing: backend.state === "processing"
@@ -66,7 +68,7 @@ Window {
             if (active) hidePreview.stop()
             else if (!edgeInput.hovered) hidePreview.restart()
         }
-        onSettings: { workspace.show(); workspace.requestActivate(); workspace.openDictationSettings() }
+        onSettings: { workspace.openWorkspace(); workspace.openDictationSettings() }
     }
 
     function minimizePanel() {
@@ -114,7 +116,7 @@ Window {
             ToolButton {
                 text: qsTr("Files")
                 Accessible.name: qsTr("Open transcription workspace")
-                onClicked: { workspace.show(); workspace.requestActivate() }
+                onClicked: panel.openWorkspace()
             }
             ToolButton {
                 text: compactEdge ? "−" : "×"
