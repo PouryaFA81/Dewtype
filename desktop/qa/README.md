@@ -22,3 +22,11 @@ Run on x86-64 Linux with a C++20 compiler, Rust, Qt 6 Core development files, Py
    ```
 
 The smoke test checks expected anchor words rather than clinical or benchmark accuracy, UTF-8, monotonic timestamps, silence, corrupt pack, unknown language, and malformed samples. It uses Android's English-only default pack for English and the en-fa pack for Persian.
+
+## Edge island movement
+
+Run the CTest `edge-placement` for logical-coordinate clamping and isolated settings persistence. Build with `-DDEWTYPE_FIXTURE_MODE=ON` to exercise the real QML grip without dictating: use a temporary empty/silent PCM fixture and isolated XDG config/data paths, and run `dewtype --fixture silent.s16le --qa-edge-shot edge.png --qa-edge-drag --still`. It checks the four action positions and equal-sized move handle, expanded live drag, right-click switching, and a still-idle dictation backend. Add `--qa-edge-cursor-feed` under offscreen or native Wayland to exercise the Hyprland global cursor IPC using a temporary local mock socket and verify cross-edge motion before release and that requests stop after release. Native Wayland tests can additionally inspect only the `dewtype-edge-qa` layer through Hyprland for actual mid-drag surface movement. Offscreen does not prove physical compositor interaction. The release build does not include these fixture options.
+
+## Unified workspace
+
+With a silent PCM fixture and isolated config/data paths, run `dewtype --fixture silent.s16le --qa-workspace-shot TEMP_DIRECTORY --windowed --still` to render File transcription and Dictation and exercise compact → normal → compact without replacing the selected page. On Hyprland, install the optional app-specific rule for native geometry testing. Use the existing media QA entry point to verify imports, editable transcript and exports after layout changes.

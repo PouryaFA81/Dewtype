@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(dewtype_desktop VERSION 0.1.0 LANGUAGES CXX)
+project(dewtype_desktop VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -101,6 +101,10 @@ if(BUILD_TESTING)
         target_compile_options(dewtype-desktop-updates-test PRIVATE /utf-8)
     endif()
     add_test(NAME desktop-update-manifest COMMAND dewtype-desktop-updates-test)
+    add_executable(dewtype-edge-placement-test qa/edge-placement.cpp)
+    target_include_directories(dewtype-edge-placement-test PRIVATE src)
+    target_link_libraries(dewtype-edge-placement-test PRIVATE Qt6::Core)
+    add_test(NAME edge-placement COMMAND dewtype-edge-placement-test)
     add_test(NAME local-own-server COMMAND dewtype-own-server-test)
     add_test(NAME shared-transcript-guard COMMAND dewtype-text-guard-test
         "${CMAKE_CURRENT_SOURCE_DIR}/../app/src/test/resources/transcript-guard.tsv")
@@ -113,3 +117,5 @@ install(FILES share/dewtype.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hico
 install(FILES ../LICENSE ../NOTICE README.md DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 
 install(FILES LINUX_TEST_BUILD.md theme-template.LICENSE DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+
+install(FILES integrations/hyprland.lua DESTINATION "${CMAKE_INSTALL_DOCDIR}/integrations")

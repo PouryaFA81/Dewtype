@@ -9,6 +9,7 @@ Item {
     required property bool processing
     signal togglePin
     signal settings
+    signal movingChanged(bool active)
 
     readonly property bool busy: listening || processing
     readonly property color shell: theme.light ? "#f9f0e7" : "#000000"
@@ -26,7 +27,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         // No surface resize or focus transfer during the visual morph. Qt paints
         // in logical points and Wayland scales the window for the current output.
-        x: leftEdge ? 2 : island.width - width - 2
+        x: edgeInput.leftEdge ? 2 : island.width - width - 2
         width: island.expanded ? island.width - 4 : island.busy ? 17 : 12
         height: island.expanded ? island.height - 4 : island.busy ? 65 : 51
         radius: width / 2
@@ -100,6 +101,51 @@ Item {
             NumberAnimation { duration: island.expanded ? 150 : 65; easing.type: Easing.OutCubic }
         }
 
+        Rectangle {
+            width: 37
+            height: 37
+            radius: 13
+            color: moveHandle.pressed || moveHandle.containsMouse ? island.plate : "transparent"
+            Accessible.name: qsTr("Move Dewtype: drag vertically or across to the opposite edge; right-click to change side")
+            Accessible.role: Accessible.Button
+            DewIcon {
+                anchors.centerIn: parent
+                name: "move"
+                ink: moveHandle.pressed ? island.mint : island.ink
+            }
+            MouseArea {
+                id: moveHandle
+                objectName: "islandMoveHandle"
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                preventStealing: true
+                cursorShape: Qt.SizeAllCursor
+                property real startY: 0
+                property bool leftDrag: false
+                onPressed: mouse => {
+                    leftDrag = mouse.button === Qt.LeftButton
+                    startY = mouse.y
+                    island.movingChanged(true)
+                    if (leftDrag) edgeInput.beginDrag()
+                }
+                onPositionChanged: mouse => {
+                    if (pressed && leftDrag) edgeInput.updateDrag(mouse.y - startY)
+                }
+                onReleased: mouse => {
+                    if (leftDrag) edgeInput.finishDrag(mouse.y - startY)
+                    else if (mouse.button === Qt.RightButton) edgeInput.switchEdge()
+                    leftDrag = false
+                    island.movingChanged(false)
+                }
+                onCanceled: {
+                    if (leftDrag) edgeInput.cancelDrag()
+                    leftDrag = false
+                    island.movingChanged(false)
+                }
+            }
+        }
+
         Action {
             objectName: "islandTalk"
             active: island.busy
@@ -148,7 +194,7 @@ Item {
     // A fixed, narrow edge target remains under the cursor throughout the morph.
     AbstractButton {
         objectName: "edgeTab"
-        x: leftEdge ? 0 : island.width - width
+        x: edgeInput.leftEdge ? 0 : island.width - width
         anchors.verticalCenter: parent.verticalCenter
         width: 17
         height: 66

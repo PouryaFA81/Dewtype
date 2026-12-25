@@ -1,5 +1,11 @@
 # Changelog
 
+## Desktop 0.2.0 Preview (2026-12-25)
+
+- Movable edge island with a four-direction grip, persistent placement and continuous movement on Hyprland.
+- Reopening the app opens a single workspace without pinning the island. Switch between compact and regular windows, with separate file transcription and dictation pages.
+- Preserves offline recognition, shortcuts, local draft handling, editable transcripts, and TXT, Markdown and DOCX exports. Existing Android version remains 0.6.1.
+
 ## 0.6.1 (2026-12-05)
 
 - Fixed: every recording that was not a plain WAV (m4a, mp3, ogg/opus, amr, flac, and so on) failed in the Files tab with "Could not open the file". The decoder gave up before it reached the phone's audio codecs. These files now transcribe. A job that already failed can be resumed from its screen.

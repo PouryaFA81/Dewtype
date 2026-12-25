@@ -8,11 +8,12 @@ Window {
     property bool pinned: !compactEdge
     property bool previewing: false
     property bool suppressHover: false
-    readonly property bool expanded: !compactEdge || pinned || previewing
+    property bool moving: false
+    readonly property bool expanded: !compactEdge || pinned || previewing || moving || edgeInput.dragging
     readonly property int railWidth: 17
     readonly property int railHeight: 66
     width: compactEdge ? 56 : 328
-    height: compactEdge ? 191 : globalShortcut.available || compositorShortcuts ? 370 : 330
+    height: compactEdge ? 229 : globalShortcut.available || compositorShortcuts ? 370 : 330
     onExpandedChanged: edgeInput.showPanel(expanded)
     visible: false
     title: qsTr("Dewtype")
@@ -21,6 +22,8 @@ Window {
     Material.accent: theme.accent
 
     Workspace { id: workspace; objectName: "transcriptWorkspace" }
+
+    function openWorkspace() { workspace.openWorkspace() }
 
     readonly property bool listening: backend.state === "listening"
     readonly property bool processing: backend.state === "processing"
@@ -32,11 +35,15 @@ Window {
     Timer {
         id: hidePreview
         interval: 220
-        onTriggered: if (!edgeInput.hovered) panel.previewing = false
+        onTriggered: if (!edgeInput.hovered && !panel.moving && !edgeInput.dragging) panel.previewing = false
     }
 
     Connections {
         target: edgeInput
+        function onDraggingChanged() {
+            if (edgeInput.dragging) hidePreview.stop()
+            else if (!edgeInput.hovered && !panel.moving) hidePreview.restart()
+        }
         function onHoveredChanged() {
             if (edgeInput.hovered) {
                 hidePreview.stop()
@@ -56,7 +63,12 @@ Window {
         listening: panel.listening
         processing: panel.processing
         onTogglePin: panel.pinned ? panel.minimizePanel() : panel.pinned = true
-        onSettings: { workspace.show(); workspace.requestActivate(); workspace.openDictationSettings() }
+        onMovingChanged: function(active) {
+            panel.moving = active
+            if (active) hidePreview.stop()
+            else if (!edgeInput.hovered) hidePreview.restart()
+        }
+        onSettings: { workspace.openWorkspace(); workspace.openDictationSettings() }
     }
 
     function minimizePanel() {
@@ -72,7 +84,7 @@ Window {
         visible: !compactEdge
         width: 328
         height: parent.height
-        x: compactEdge && leftEdge ? panel.railWidth : 0
+        x: compactEdge && edgeInput.leftEdge ? panel.railWidth : 0
 
     Rectangle {
         anchors.fill: parent
@@ -104,7 +116,7 @@ Window {
             ToolButton {
                 text: qsTr("Files")
                 Accessible.name: qsTr("Open transcription workspace")
-                onClicked: { workspace.show(); workspace.requestActivate() }
+                onClicked: panel.openWorkspace()
             }
             ToolButton {
                 text: compactEdge ? "−" : "×"
